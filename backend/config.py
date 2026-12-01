@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Sequence
 
 SERVICE_VERSION: str = "0.3.0"
 
@@ -15,11 +16,42 @@ def _env_bool(name: str, default: bool) -> bool:
     return val.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _env_path(name: str, default: Optional[str]) -> Optional[Path]:
+def _env_path(name: str, default: Optional[str] = None) -> Optional[Path]:
     val = os.environ.get(name)
-    if val is None or val == "":
+    if val is None or val.strip() == "":
         return Path(default) if default else None
     return Path(val)
+
+
+def _detect_executable(env_name: str, candidates: Sequence[str]) -> Optional[Path]:
+    """Resolve an executable path via environment variable first, then PATH lookup."""
+    env_val = os.environ.get(env_name)
+    if env_val and env_val.strip():
+        return Path(env_val.strip())
+    for cmd in candidates:
+        found = shutil.which(cmd)
+        if found:
+            return Path(found)
+    return None
+
+
+def _detect_gaussian_exe() -> str:
+    found = _detect_executable("GAUSSIAN_EXE", ("g16", "g16.exe", "g09", "g09.exe"))
+    return str(found) if found else "g16"
+
+
+def _detect_formchk_exe(gaussian_exe: str) -> Optional[Path]:
+    found = _detect_executable("FORMCHK_EXE", ("formchk", "formchk.exe"))
+    if found:
+        return found
+    if gaussian_exe:
+        g_path = Path(gaussian_exe)
+        if g_path.is_file():
+            for name in ("formchk.exe", "formchk"):
+                sibling = g_path.parent / name
+                if sibling.is_file():
+                    return sibling
+    return None
 
 
 def _default_data_dir() -> Path:
@@ -29,35 +61,30 @@ def _default_data_dir() -> Path:
 
 def _default_work_dir(data_dir: Path) -> Path:
     val = os.environ.get("GAUSSIAN_WORK_DIR")
-    if val:
-        return Path(val)
-    legacy = Path(r"E:\YDW\ChemDatas\Gjf")
-    if legacy.exists():
-        return legacy
+    if val and val.strip():
+        return Path(val.strip())
     return data_dir / "gjf"
 
 
 class Settings:
-    """运行时配置，可用环境变量覆盖。"""
+    """运行时配置，支持环境变量覆盖与 PATH 自动探测。"""
 
     # 数据目录（任务数据库、日志）
     data_dir: Path = _default_data_dir()
-    # Gaussian 可执行文件（Windows g16.exe）
-    gaussian_exe: str = os.environ.get("GAUSSIAN_EXE", r"D:\G16W\g16.exe")
+    # Gaussian 可执行文件（优先读 GAUSSIAN_EXE，其次 PATH 自动探测）
+    gaussian_exe: str = _detect_gaussian_exe()
     # formchk 可执行文件（Gaussian 工具，chk → fchk）
-    formchk_exe: Optional[Path] = _env_path("FORMCHK_EXE", r"D:\G16W\formchk.exe")
-    # 默认工作目录（输入/输出/chk 存放；无 E:\ 时自动回退到 ~/.gaussian-dsh/gjf）
+    formchk_exe: Optional[Path] = _detect_formchk_exe(gaussian_exe)
+    # 默认工作目录（输入/输出/chk 存放；默认回退到 ~/.gaussian-dsh/gjf）
     work_dir: Path = _default_work_dir(data_dir)
-    # 默认内存与核数（匹配用户硬件：15GB 物理内存、8核16线程）
+    # 默认内存与核数
     default_mem: str = os.environ.get("GAUSSIAN_DEFAULT_MEM", "12GB")
     default_nproc: int = int(os.environ.get("GAUSSIAN_DEFAULT_NPROC", "8"))
     # 后端监听
     host: str = os.environ.get("GAUSSIAN_BACKEND_HOST", "127.0.0.1")
     port: int = int(os.environ.get("GAUSSIAN_BACKEND_PORT", "8765"))
-    # Sobko 知识库项目路径（直接 import 检索引擎，不走 MCP 协议）
-    sobko_project_dir: Optional[Path] = Path(
-        os.environ.get("SOBKO_PROJECT_DIR", r"E:\YDW\Trae_Sob\Sobko_MCP_project-main")
-    )
+    # 可选 Sobko 知识库项目路径（仅当用户设置 SOBKO_PROJECT_DIR 时启用）
+    sobko_project_dir: Optional[Path] = _env_path("SOBKO_PROJECT_DIR", None)
     # Sobko 检索模式：bm25_only（轻量，默认）或 hybrid（需 Ollama embedding + rerank）
     sobko_mode: str = os.environ.get("SOBKO_MODE", "bm25_only")
     # PyInstaller 冻结模式下，运行 Sobko 子进程使用的 Python 解释器
@@ -65,11 +92,13 @@ class Settings:
     # BSE 基组库 API
     bse_api_base: str = os.environ.get("BSE_API_BASE", "https://www.basissetexchange.org/api")
 
-    # ===== Multiwfn / VMD 后处理配置 =====
-    multiwfn_exe: Optional[Path] = _env_path("MULTIWFN_EXE", r"D:\Multiwfn\Multiwfn_3.8_bin_Win64\Multiwfn.exe")
-    vmd_exe: Optional[Path] = _env_path("VMD_EXE", r"D:\VMD\vmd.exe")
+    # ===== Multiwfn / VMD 后处理配置（环境变量优先，其次 PATH 自动探测） =====
+    multiwfn_exe: Optional[Path] = _detect_executable(
+        "MULTIWFN_EXE", ("Multiwfn", "Multiwfn.exe", "Multiwfn_noGUI")
+    )
+    vmd_exe: Optional[Path] = _detect_executable("VMD_EXE", ("vmd", "vmd.exe"))
     # OpenBabel：用于从 mol/sdf/cdxml/xyz 等文件识别结构并转 SMILES（自动判键）。
-    # 优先用插件内嵌 thirdparty/openbabel（便携），找不到再回退环境变量/本机路径。
+    # 优先用插件内嵌 thirdparty/openbabel（便携），找不到再回退环境变量或 PATH。
     obabel_exe: Optional[Path] = None
     multiwfn_threads: int = int(os.environ.get("MULTIWFN_THREADS", "2"))
     postprocess_max_grid_points: int = int(
@@ -84,7 +113,7 @@ class Settings:
     managed_token: Optional[str] = os.environ.get("GAUSSIAN_MANAGED_TOKEN")
 
     # ===== M6 加固：大体系预检 =====
-    # 原子数硬上限（超过直接拒绝，避免 15GB 物理内存下排队后崩溃）
+    # 原子数硬上限（超过直接拒绝，避免单机内存溢出）
     max_atoms: int = int(os.environ.get("GAUSSIAN_MAX_ATOMS", "300"))
 
     # ===== M6 加固：Artifact GC（天） =====
@@ -105,8 +134,9 @@ class Settings:
         self._resolve_obabel()
 
     def _resolve_obabel(self) -> None:
-        """定位 obabel.exe：内嵌 thirdparty > 环境变量 > 本机固定路径。"""
+        """定位 obabel：内嵌 thirdparty > 环境变量 OBABEL_EXE > PATH 自动探测。"""
         import sys
+
         candidates = []
         if getattr(sys, "frozen", False):
             # exe: runtimes/win32-x64/gaussian-backend/gaussian-backend.exe
@@ -120,14 +150,16 @@ class Settings:
                 / "thirdparty" / "openbabel" / "bin" / "obabel.exe"
             )
         env = os.environ.get("OBABEL_EXE")
-        if env:
-            candidates.append(Path(env))
-        candidates.append(Path(r"E:\openbabel-install-msvc\bin\obabel.exe"))
+        if env and env.strip():
+            candidates.append(Path(env.strip()))
+        which_obabel = shutil.which("obabel") or shutil.which("obabel.exe")
+        if which_obabel:
+            candidates.append(Path(which_obabel))
         for c in candidates:
-            if c.exists():
+            if c.is_file():
                 self.obabel_exe = c
                 return
-        self.obabel_exe = candidates[-1]
+        self.obabel_exe = None
 
 
 settings = Settings()

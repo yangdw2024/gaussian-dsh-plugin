@@ -5,9 +5,8 @@ REM 启动 Python FastAPI 后端，默认监听 http://127.0.0.1:8765
 setlocal
 cd /d "%~dp0"
 
-REM 设置 Python 路径（如已在 PATH 中可省略）
-set PYTHON_EXE=D:\YDW\Trae_Gromacs\miniconda3\python.exe
-if not exist "%PYTHON_EXE%" (
+REM 可通过外部环境变量 PYTHON_EXE 覆盖 Python 解释器路径，默认使用 PATH 中的 python
+if not defined PYTHON_EXE (
     set PYTHON_EXE=python
 )
 

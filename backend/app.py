@@ -205,7 +205,7 @@ def health():
 @app.get("/v1/status")
 def status():
     """服务状态：Gaussian 可执行文件、Sobko、工作目录。"""
-    gaussian_exists = Path(settings.gaussian_exe).exists()
+    gaussian_exists = bool(settings.gaussian_exe) and Path(settings.gaussian_exe).is_file()
     sobko_info = sobko_client.is_available()
     lease = chem_scheduler.current_lease()
     return {

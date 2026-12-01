@@ -81,10 +81,11 @@ python scripts/package_agensi_skills.py
 | `GAUSSIAN_BACKEND_MODE` | `managed` | `managed`（插件托管后端进程）或 `external` |
 | `GAUSSIAN_BACKEND_URL` | `http://127.0.0.1:8765` | `external` 模式下连接的后端地址 |
 | `GAUSSIAN_ALLOW_REAL_EXECUTION` | `false` | **宿主真实计算总开关**；设为 `true` 后仍需人工签发单次 HMAC 令牌 |
-| `GAUSSIAN_EXE` | `D:\G16W\g16.exe` | 用户本机 Gaussian 16 主程序路径 |
-| `FORMCHK_EXE` | `D:\G16W\formchk.exe` | Gaussian `formchk` 路径 |
-| `MULTIWFN_EXE` | `D:\Multiwfn\Multiwfn_3.8_bin_Win64\Multiwfn.exe` | Multiwfn 3.8 可选后处理路径 |
-| `VMD_EXE` | `D:\VMD\vmd.exe` | VMD 可选渲染路径 |
+| `GAUSSIAN_EXE` | 自动探测 `PATH`（回退 `g16`） | 用户本机 Gaussian 16 主程序路径（如 `/path/to/g16` 或 `C:\G16W\g16.exe`） |
+| `FORMCHK_EXE` | 自动探测 `PATH` / `GAUSSIAN_EXE` 同级目录 | Gaussian `formchk` 路径 |
+| `MULTIWFN_EXE` | 自动探测 `PATH`（未安装则为 `None`） | Multiwfn 3.8 可选后处理路径 |
+| `VMD_EXE` | 自动探测 `PATH`（未安装则为 `None`） | VMD 可选渲染路径 |
+| `SOBKO_PROJECT_DIR` | 未设置（可选关闭） | 可选本地 Sobko 知识库目录，设置后自动注册 `sobko_*` 工具 |
 | `GAUSSIAN_WORK_DIR` | `%USERPROFILE%\.gaussian-dsh\gjf` *(或配置覆盖)* | 科研输入 / 输出 / `.chk` 受控读写目录 |
 | `GAUSSIAN_DATA_DIR` | `%USERPROFILE%\.gaussian-dsh` | 任务状态、跨进程锁、授权目录及后处理产物根目录 |
 | `GAUSSIAN_DEFAULT_MEM` | `12GB` | 默认内存预算 |

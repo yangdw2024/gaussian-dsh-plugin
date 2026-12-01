@@ -14,6 +14,7 @@ Covers the 10 computational chemistry accuracy boundaries audited in Phase 3:
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -101,8 +102,9 @@ class TestScientificPhase3(unittest.TestCase):
         self.assertAlmostEqual(d["lumo_energy_ev"], round(0.5 * HARTREE_TO_EV, 6), places=6)
         self.assertAlmostEqual(d["homo_lumo_gap_ev"], round(1.0 * HARTREE_TO_EV, 6), places=6)
 
-        fchk_sample = Path(r"D:\Multiwfn\Multiwfn_3.8_bin_Win64\examples\CH3Cl.fchk")
-        if fchk_sample.exists():
+        examples_dir = os.environ.get("MULTIWFN_EXAMPLES_DIR")
+        fchk_sample = (Path(examples_dir) / "CH3Cl.fchk") if examples_dir else None
+        if fchk_sample and fchk_sample.exists():
             info = read_fchk_orbital_info(fchk_sample)
             self.assertIsNotNone(info.gap)
             self.assertAlmostEqual(info.gap, (info.lumo_energy - info.homo_energy) * 27.2114, places=3)
