@@ -1,0 +1,21 @@
+{
+  "case": "03_four_point_reorganization_energy",
+  "energies_hartree": {
+    "E0_Q0": -232.25820185,
+    "Ep_Q0": -231.92615,
+    "Ep_Qp": -231.93172,
+    "E0_Qp": -232.25285
+  },
+  "lambda1_hartree": 0.00557,
+  "lambda2_hartree": 0.00535185,
+  "lambda_h_hartree": 0.01092185,
+  "lambda1_ev": 0.151567,
+  "lambda2_ev": 0.145631,
+  "lambda_h_ev": 0.297199,
+  "lambda_h_mev": 297.2,
+  "lambda_h_kcal_mol": 6.8536,
+  "visualizations": {
+    "svg": "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\03_four_point_reorganization_energy\\artifacts\\marcus_4point_pes.svg",
+    "png": "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\03_four_point_reorganization_energy\\artifacts\\marcus_4point_pes.png"
+  }
+}

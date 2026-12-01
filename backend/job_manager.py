@@ -19,7 +19,9 @@ from typing import Dict, List, Optional
 
 logger = logging.getLogger("gaussian-dsh-backend")
 
+from .audit_log import record_audit_event
 from .config import settings
+from .encoding_utils import decode_bytes_smart
 from .gaussian_output import parse_gaussian_log
 from .process_utils import pid_alive, kill_process_tree, pid_is_same_instance, pid_create_time
 from .resource_scheduler import chem_scheduler, ResourceBusyError
@@ -50,6 +52,8 @@ class GaussianJob:
     simulated_energy: Optional[float] = None
     simulation_warning: Optional[str] = None
     authorization_summary: Optional[Dict] = None
+    exit_code: Optional[int] = None
+    input_sha256: Optional[str] = None
 
 
 class JobManager:
@@ -172,10 +176,11 @@ class JobManager:
 
     @staticmethod
     def _tail_lines(path: Path, n: int) -> List[str]:
-        """N11: 有界尾读，只保留最后 n 行，避免大日志整份读入内存。"""
+        """N11: 有界尾读，只保留最后 n 行，并自动兼容 UTF-8 / GB18030。"""
         try:
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                return list(deque(f, maxlen=n))
+            with open(path, "rb") as f:
+                raw_lines = list(deque(f, maxlen=n))
+            return [decode_bytes_smart(ln)[0].rstrip("\r\n") for ln in raw_lines]
         except Exception:
             return []
 
@@ -191,9 +196,9 @@ class JobManager:
             p = Path(log_path)
             if not p.exists():
                 return False
-            with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                tail = list(deque(f, maxlen=400))
-            text = "\n".join(tail)
+            with open(p, "rb") as f:
+                tail_bytes = list(deque(f, maxlen=400))
+            text = "\n".join(decode_bytes_smart(b)[0] for b in tail_bytes)
             # 按出现位置取最后一个终止标记
             norm_pos = text.rfind("Normal termination of Gaussian")
             err_pos = text.rfind("Error termination")
@@ -239,6 +244,13 @@ class JobManager:
             if inst is not False:
                 return False
         # 进程已退出：以日志 Normal termination 为准，而不是无条件判 failed（M1）
+        proc = self._processes.pop(job.job_id, None)
+        if proc is not None:
+            try:
+                rc = proc.wait(timeout=0.5)
+            except Exception:
+                rc = proc.poll()
+            job.exit_code = int(rc) if isinstance(rc, int) and not isinstance(rc, bool) else None
         job.finished_at = time.time()
         if self._log_normal_termination(job.log_path):
             job.status = "completed"
@@ -248,12 +260,17 @@ class JobManager:
             job.error = "进程已退出但日志未检测到 Normal termination"
         self._release_lease(job.job_id)
         self._save(job)
-        proc = self._processes.pop(job.job_id, None)
-        if proc is not None:
-            try:
-                proc.wait(timeout=0.5)
-            except Exception:
-                pass
+        record_audit_event(
+            "job_finalized",
+            job_id=job.job_id,
+            job_name=job.job_name,
+            input_sha256=job.input_sha256,
+            approved_by=(job.authorization_summary or {}).get("approved_by") if isinstance(job.authorization_summary, dict) else None,
+            execution_mode=job.execution_mode,
+            exit_code=job.exit_code,
+            status=job.status,
+            detail=job.error,
+        )
         return True
 
     def _reap_ram_jobs(self) -> None:
@@ -555,6 +572,8 @@ class JobManager:
             self._release_lease(job_id)
             return {"ok": False, "error": "已有 Gaussian 任务在运行，必须串行执行。请等待当前任务完成后再提交。"}
 
+        import hashlib
+        content_sha = hashlib.sha256(gjf_content.encode("utf-8")).hexdigest()
         job = GaussianJob(
             job_id=job_id,
             job_name=safe_name,
@@ -571,6 +590,7 @@ class JobManager:
                 else None
             ),
             authorization_summary=authorization_summary,
+            input_sha256=content_sha,
         )
 
         proc_started = False
@@ -649,6 +669,18 @@ class JobManager:
             except Exception:
                 if not self._write_pid_recover(job):
                     job.error = "运行状态与恢复凭据均写盘失败：进程仍在运行，但重启后可能无法接管"
+            record_audit_event(
+                "job_submitted",
+                job_id=job.job_id,
+                job_name=job.job_name,
+                input_sha256=job.input_sha256,
+                token_fingerprint=(authorization_summary or {}).get("human_token_fingerprint") if isinstance(authorization_summary, dict) else None,
+                approved_by=(authorization_summary or {}).get("approved_by") if isinstance(authorization_summary, dict) else None,
+                execution_mode=job.execution_mode,
+                command=cmd,
+                status=job.status,
+                detail=f"pid={job.pid}",
+            )
             return {"ok": True, "job": asdict(job)}
         except Exception as exc:
             if proc_started:
@@ -767,10 +799,12 @@ class JobManager:
             try:
                 result = subprocess.run(
                     ["taskkill", "/F", "/T", "/PID", str(target_pid)],
-                    capture_output=True, text=True, timeout=10,
+                    capture_output=True, timeout=10,
                 )
                 kill_ok = (result.returncode == 0)
-                kill_detail = (result.stderr or result.stdout or "taskkill").strip()
+                err_txt, _ = decode_bytes_smart(result.stderr or b"")
+                out_txt, _ = decode_bytes_smart(result.stdout or b"")
+                kill_detail = (err_txt or out_txt or "taskkill").strip()
             except Exception as tk_exc:
                 # taskkill 抛异常（如找不到命令）：尝试 POSIX 信号兜底
                 try:
@@ -808,11 +842,22 @@ class JobManager:
         proc = self._processes.pop(job_id, None)
         if proc:
             try:
-                proc.wait(timeout=1)
+                rc = proc.wait(timeout=1)
             except Exception:
-                pass
+                rc = proc.poll()
+            job.exit_code = int(rc) if isinstance(rc, int) and not isinstance(rc, bool) else None
         self._running_jobs.pop(job_id, None)
         self._clear_pid_recover(job_id)
+        record_audit_event(
+            "job_stopped",
+            job_id=job.job_id,
+            job_name=job.job_name,
+            input_sha256=job.input_sha256,
+            execution_mode=job.execution_mode,
+            exit_code=job.exit_code,
+            status=job.status,
+            detail=kill_detail,
+        )
         return {"ok": True, "job": asdict(job)}
 
 

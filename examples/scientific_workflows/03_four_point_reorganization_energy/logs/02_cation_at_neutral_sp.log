@@ -1,0 +1,6 @@
+ Entering Gaussian System, Link 0=g16
+ #p UB3LYP/6-31G(d,p) sp
+ Charge =  1 Multiplicity = 2
+ NAtoms= 12 NBasis= 108
+ SCF Done:  E(UB3LYP) =  -231.92615000     A.U. after    9 cycles
+ Normal termination of Gaussian 16 at Tue Dec 01 10:03:00 2026.

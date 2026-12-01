@@ -35,7 +35,9 @@ from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger("gaussian-dsh-backend")
 
+from .audit_log import fingerprint_token, record_audit_event
 from .config import settings
+from .encoding_utils import read_text_smart
 from .gaussian_input import validate_gjf
 from .resource_scheduler import chem_scheduler
 from .security import validate_safe_path
@@ -55,6 +57,11 @@ def _data_dir() -> Path:
 def _approvals_dir() -> Path:
     d = _data_dir() / "approvals"
     d.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        try:
+            os.chmod(d, 0o700)
+        except OSError:
+            pass
     return d
 
 
@@ -88,6 +95,11 @@ def _get_human_approval_secret() -> str:
         tmp = key_file.with_name(f".human_signing_key.{os.getpid()}.tmp")
         tmp.write_text(generated, encoding="utf-8")
         os.replace(tmp, key_file)
+        if os.name != "nt":
+            try:
+                os.chmod(key_file, 0o600)
+            except OSError:
+                pass
     except Exception:
         generated = _PROCESS_RANDOM_HUMAN
     return f"GAUSSIAN_HUMAN_APPROVAL_DOMAIN::{generated}"
@@ -233,7 +245,7 @@ def authorize_calculation_as_human(
     Issues a cryptographically distinct, single-use human approval token bound to exact SHA-256 and limits.
     """
     safe_path = validate_safe_path(gjf_path, must_exist=True, mode="read")
-    content = safe_path.read_text(encoding="utf-8", errors="ignore")
+    content, _ = read_text_smart(safe_path)
     actual_sha256 = calculate_content_sha256(content)
     if expected_sha256 and actual_sha256 != expected_sha256:
         raise ValueError(
@@ -285,6 +297,22 @@ def authorize_calculation_as_human(
             encoding="utf-8",
         )
         os.replace(tmp, receipt_path)
+        if os.name != "nt":
+            try:
+                os.chmod(receipt_path, 0o600)
+            except OSError:
+                pass
+
+    record_audit_event(
+        "human_approval_issued",
+        preflight_id=preflight_id,
+        job_name=clean_job_name,
+        input_sha256=actual_sha256,
+        token=token,
+        approved_by=approved_by,
+        status="granted",
+        detail=f"mem={chosen_mem}, nproc={chosen_nproc}, nonce={nonce}",
+    )
 
     return {
         "ok": True,
@@ -426,6 +454,7 @@ def evaluate_real_content_authorization(
         "host_execution_permitted": is_real_execution_authorized(),
         "approved_by": None,
         "sha256": current_sha256,
+        "human_token_fingerprint": fingerprint_token(human_approval_token),
     }
 
     # Layer 1: File Integrity Check
@@ -437,6 +466,16 @@ def evaluate_real_content_authorization(
         expected_nproc=chosen_nproc,
     )
     if not int_ok:
+        record_audit_event(
+            "authorization_evaluated",
+            preflight_id=preflight_id,
+            job_name=clean_job_name,
+            input_sha256=current_sha256,
+            token_fingerprint=audit["human_token_fingerprint"] or fingerprint_token(integrity_token),
+            status="rejected",
+            rejected_layer="file_integrity",
+            detail=int_reason,
+        )
         return {"ok": False, "rejected_layer": "file_integrity", "error": int_reason, "authorization_audit": audit}
     audit["file_integrity_verified"] = True
 
@@ -454,19 +493,43 @@ def evaluate_real_content_authorization(
         consume=False,
     )
     if not human_ok:
+        record_audit_event(
+            "authorization_evaluated",
+            preflight_id=effective_preflight_id,
+            job_name=clean_job_name,
+            input_sha256=current_sha256,
+            token_fingerprint=audit["human_token_fingerprint"],
+            status="rejected",
+            rejected_layer="human_authorization",
+            detail=human_reason,
+        )
         return {"ok": False, "rejected_layer": "human_authorization", "error": human_reason, "authorization_audit": audit}
     audit["human_task_authorized"] = True
     audit["approved_by"] = human_payload.get("approved_by") if human_payload else None
+    if not audit["human_token_fingerprint"] and human_payload:
+        audit["human_token_fingerprint"] = f"nonce:{human_payload.get('nonce', '')[:12]}"
 
     # Layer 2: Host Execution Gate
     if not audit["host_execution_permitted"]:
+        host_err = (
+            "Real Gaussian execution (g16.exe) is blocked: host environment has not set "
+            "GAUSSIAN_ALLOW_REAL_EXECUTION=true. Set mock_mode=True for simulated verification."
+        )
+        record_audit_event(
+            "authorization_evaluated",
+            preflight_id=effective_preflight_id,
+            job_name=clean_job_name,
+            input_sha256=current_sha256,
+            token_fingerprint=audit["human_token_fingerprint"],
+            approved_by=audit["approved_by"],
+            status="rejected",
+            rejected_layer="host_execution_gate",
+            detail=host_err,
+        )
         return {
             "ok": False,
             "rejected_layer": "host_execution_gate",
-            "error": (
-                "Real Gaussian execution (g16.exe) is blocked: host environment has not set "
-                "GAUSSIAN_ALLOW_REAL_EXECUTION=true. Set mock_mode=True for simulated verification."
-            ),
+            "error": host_err,
             "authorization_audit": audit,
         }
 
@@ -483,8 +546,29 @@ def evaluate_real_content_authorization(
         )
         if not consumed_ok:
             audit["human_task_authorized"] = False
+            record_audit_event(
+                "authorization_evaluated",
+                preflight_id=effective_preflight_id,
+                job_name=clean_job_name,
+                input_sha256=current_sha256,
+                token_fingerprint=audit["human_token_fingerprint"],
+                approved_by=audit["approved_by"],
+                status="rejected",
+                rejected_layer="human_authorization",
+                detail=consume_reason,
+            )
             return {"ok": False, "rejected_layer": "human_authorization", "error": consume_reason, "authorization_audit": audit}
 
+    record_audit_event(
+        "authorization_evaluated",
+        preflight_id=effective_preflight_id,
+        job_name=clean_job_name,
+        input_sha256=current_sha256,
+        token_fingerprint=audit["human_token_fingerprint"],
+        approved_by=audit["approved_by"],
+        status="approved",
+        detail=f"mem={chosen_mem}, nproc={chosen_nproc}",
+    )
     return {"ok": True, "authorization_audit": audit}
 
 
@@ -500,7 +584,7 @@ def evaluate_real_execution_authorization(
 ) -> Dict[str, Any]:
     """Evaluate all three independent authorization layers before allowing g16.exe execution."""
     safe_path = validate_safe_path(gjf_path, must_exist=True, mode="read")
-    content = safe_path.read_text(encoding="utf-8", errors="ignore")
+    content, _ = read_text_smart(safe_path)
     return evaluate_real_content_authorization(
         content=content,
         integrity_token=integrity_token,
@@ -589,6 +673,15 @@ def run_preflight_check_content(
         reasons.append(f"Compute resource is currently busy (held by {current_lease.owner_id} for {current_lease.kind})")
 
     ready = len(reasons) == 0
+    record_audit_event(
+        "preflight",
+        preflight_id=preflight_id,
+        job_name=clean_job_name,
+        input_sha256=file_sha256,
+        token=integrity_token,
+        status="ready" if ready else "blocked",
+        detail=f"file={file_name_label}, mem={chosen_mem}, nproc={chosen_nproc}" + (f", reason={'; '.join(reasons)}" if reasons else ""),
+    )
     size_bytes = file_size_bytes if file_size_bytes is not None else len(content.encode("utf-8"))
 
     return {
@@ -651,7 +744,7 @@ def run_preflight_check(
 ) -> Dict[str, Any]:
     """Conduct preflight inspection and issue a file-integrity token (NOT human approval)."""
     safe_path = validate_safe_path(gjf_path, must_exist=True, mode="read")
-    content = safe_path.read_text(encoding="utf-8", errors="ignore")
+    content, _ = read_text_smart(safe_path)
     return run_preflight_check_content(
         content=content,
         job_name=job_name or safe_path.stem,

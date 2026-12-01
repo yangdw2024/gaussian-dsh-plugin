@@ -10,14 +10,17 @@ __pycache__/
 .venv/
 venv/
 
-# ===== PyInstaller 打包产物（不进 git，走 GitHub Release）=====
+# ===== PyInstaller / 本地第三方二进制打包产物（不进 git，走 GitHub Release）=====
 build/
 dist/
 runtimes/
+acceptance_bundle.zip
+thirdparty/openbabel/
 
 # ===== 本地数据与日志 =====
 *.log
 !tests/fixtures/*.log
+!examples/scientific_workflows/**/logs/*.log
 *.bak*
 docs/backups_20261026/
 docs/_verify/session_b1bc3e92.jsonl

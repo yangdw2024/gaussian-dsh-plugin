@@ -34,14 +34,16 @@ from mcp.server.fastmcp import FastMCP
 
 from .basis_set import basis_set_client
 from .config import SERVICE_VERSION, settings
+from .encoding_utils import inspect_path_compatibility, read_text_smart
 from .execution_policy import (
     evaluate_real_execution_authorization,
+    is_real_execution_authorized,
     run_preflight_check,
 )
 from .gaussian_input import GaussianInputRequest, generate_gjf
 from .gaussian_output import output_to_dict, parse_gaussian_log
 from .job_manager import job_manager
-from .keywords import get_all_categories, get_category, search_keywords
+from .keywords import diagnose_error_text, get_all_categories, get_category, search_keywords
 from .memory_guard import memory_guard
 from .postprocess.manager import postprocess_manager
 from .postprocess.models import PostprocessRequest
@@ -127,6 +129,7 @@ def gaussian_status() -> Dict[str, Any]:
     lease = chem_scheduler.current_lease()
     read_roots = [str(r) for r in get_allowed_read_roots()]
     write_roots = [str(r) for r in get_allowed_write_roots()]
+    work_compat = inspect_path_compatibility(settings.work_dir)
 
     return {
         "status": "ok",
@@ -152,11 +155,17 @@ def gaussian_status() -> Dict[str, Any]:
             "data_dir": str(settings.data_dir),
             "allowed_read_roots": read_roots,
             "allowed_write_roots": write_roots,
+            "work_dir_path_compat": work_compat,
         },
         "resource_budget": {
             "default_mem": settings.default_mem,
             "default_nproc": settings.default_nproc,
             "max_atoms": settings.max_atoms,
+        },
+        "security_gates": {
+            "host_real_execution_permitted": is_real_execution_authorized(),
+            "human_approval_required": True,
+            "doctor_cli": "python -m backend.doctor",
         },
         "sobko_knowledge_base": sobko_info,
         "optional_extensions": {
@@ -308,8 +317,7 @@ def parse_gaussian_output(
                 f"Log file '{safe_path.name}' size ({file_size / (1024*1024):.1f}MB) exceeds "
                 f"safe parsing limit (100MB) to prevent memory exhaustion."
             )
-        with open(safe_path, "r", encoding="utf-8", errors="ignore") as f:
-            text_content = f.read()
+        text_content, _ = read_text_smart(safe_path)
 
     if not text_content:
         raise ValueError("Must provide either 'file_path' or non-empty 'content'.")
@@ -345,27 +353,7 @@ def diagnose_gaussian_error(
     if not error_text or not error_text.strip():
         raise ValueError("Parameter 'error_text' must not be empty.")
 
-    combined_text = f"{error_text}\n{log_tail or ''}".lower()
-    diagnoses: List[Dict[str, Any]] = []
-
-    # Search built-in curated computational chemistry error rules
-    for item in get_category("常见错误与解决方案"):
-        raw_kw = item.get("keyword", "").lower()
-        desc = item.get("description", "").lower()
-        # Match either exact keyword, slash-separated aliases (e.g. "out-of-memory / 内存不足"),
-        # or significant tokens from description
-        kw_parts = [p.strip() for p in raw_kw.split("/") if p.strip()]
-        matched = any(p in combined_text for p in kw_parts) or any(
-            w in combined_text for w in desc.split() if len(w) > 3
-        )
-        if matched:
-            diagnoses.append({
-                "source": "builtin",
-                "error": item.get("keyword"),
-                "description": item.get("description"),
-                "solution": item.get("usage"),
-                "notes": item.get("notes"),
-            })
+    diagnoses = diagnose_error_text(error_text=error_text, log_tail=log_tail)
 
     # Optional Sobko knowledge base query (only if explicitly requested and running)
     sobko_results: List[Dict[str, Any]] = []

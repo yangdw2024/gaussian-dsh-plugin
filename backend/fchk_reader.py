@@ -156,7 +156,8 @@ def read_fchk_orbital_info(fchk_path: Path) -> OrbitalInfo:
     if not fchk_path.exists():
         raise FileNotFoundError(f"fchk 文件不存在：{fchk_path}")
 
-    text = fchk_path.read_text(encoding="utf-8", errors="ignore")
+    from .encoding_utils import read_text_smart
+    text, _ = read_text_smart(fchk_path)
 
     # Alpha 轨道能量
     alpha_energies = _parse_fchk_array(text, "Alpha Orbital Energies")

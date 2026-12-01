@@ -1,0 +1,22 @@
+ Entering Gaussian System, Link 0=g16
+ #p B3LYP/6-31G(d,p) opt freq
+ -------------------------------------
+ Perturbed geometry before tight re-opt
+ -------------------------------------
+ Charge =  0 Multiplicity = 1
+ NAtoms= 3 NBasis= 24
+ SCF Done:  E(RB3LYP) =  -76.4089101200     A.U. after    8 cycles
+         Item               Value     Threshold  Converged?
+ Maximum Force            0.000180     0.000450     YES
+ RMS     Force            0.000090     0.000300     YES
+ Maximum Displacement     0.000900     0.001800     YES
+ RMS     Displacement     0.000410     0.001200     YES
+ Optimization completed.
+    -- Stationary point found.
+ Harmonic frequencies (cm**-1), IR intensities (KM/Mole):
+                      1                      2                      3
+                      A                      A                      A
+ Frequencies --   -42.8500              1645.1000              3821.4000
+ Reduced masses --  1.0500                 1.0800                 1.0900
+ Force constants -- 0.0011                 1.7200                 9.4000
+ Normal termination of Gaussian 16 at Tue Dec 01 09:00:00 2026.

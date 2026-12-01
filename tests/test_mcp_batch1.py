@@ -91,11 +91,12 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
     async def test_generate_gaussian_input_boundary_violation(self):
         """Verify that attempting to write to unauthorized directory is blocked."""
         atoms = [["H", 0.0, 0.0, 0.0], ["H", 0.0, 0.0, 0.74]]
+        outside_dir = r"C:\Windows\System32" if os.name == "nt" else "/etc"
         params = {
             "job_name": "evil_escape",
             "atoms": atoms,
             "save_to_file": True,
-            "output_dir": "../../../../../Windows/System32",
+            "output_dir": outside_dir,
         }
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("generate_gaussian_input", params)
@@ -165,7 +166,8 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
 
     async def test_parse_gaussian_output_boundary_violation(self):
         """Verify that reading unauthorized path is blocked by security boundary."""
-        params = {"file_path": "C:\\Windows\\System32\\drivers\\etc\\hosts"}
+        outside_file = r"C:\Windows\System32\drivers\etc\hosts" if os.name == "nt" else "/etc/hosts"
+        params = {"file_path": outside_file}
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("parse_gaussian_output", params)
         self.assertTrue(

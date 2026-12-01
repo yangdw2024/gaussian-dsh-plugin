@@ -12,12 +12,14 @@ Validates:
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import unittest
 
+from backend.config import settings
 from backend.gaussian_input import GaussianInputRequest, generate_gjf
 from backend.gaussian_output import output_to_dict, parse_gaussian_log
 from backend.mcp_server import parse_gaussian_output
@@ -25,7 +27,8 @@ from backend.smiles.models import Smiles3DRequest
 from backend.smiles.rdkit_builder import smiles_to_3d
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-REAL_GJF_DIR = Path(r"E:\YDW\ChemDatas\Gjf")
+_bench_env = os.environ.get("GAUSSIAN_REAL_BENCHMARK_DIR", "").strip()
+REAL_GJF_DIR = Path(_bench_env) if _bench_env else settings.work_dir
 
 
 class TestScientificCorrectness(unittest.TestCase):

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from .config import settings
+from .encoding_utils import decode_bytes_smart, read_text_smart
 
 # obabel 可直接读的格式（扩展名小写）
 _DIRECT_EXT = {".mol", ".sdf", ".sd", ".mol2", ".pdb", ".xyz", ".cdxml"}
@@ -75,9 +76,6 @@ def _obabel_to_smiles(input_path: Path) -> Tuple[str, str]:
             [str(exe), str(input_path), "-ocan"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="ignore",
             close_fds=True,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             timeout=60,
@@ -86,7 +84,9 @@ def _obabel_to_smiles(input_path: Path) -> Tuple[str, str]:
     except subprocess.TimeoutExpired:
         return "", "OpenBabel 执行超时（60秒）"
 
-    out = (proc.stdout or "").strip().splitlines()
+    out_text, _ = decode_bytes_smart(proc.stdout or b"")
+    err_text, _ = decode_bytes_smart(proc.stderr or b"")
+    out = out_text.strip().splitlines()
     smiles = ""
     for line in out:
         line = line.strip()
@@ -96,7 +96,7 @@ def _obabel_to_smiles(input_path: Path) -> Tuple[str, str]:
         smiles = line.split("\t")[0].split()[0].strip()
         if smiles:
             break
-    return smiles, (proc.stderr or "")[-500:]
+    return smiles, err_text[-500:]
 
 
 def _parse_gjf_coords(text: str) -> List[tuple]:
@@ -327,7 +327,7 @@ def extract_smiles_from_file(path: str) -> Dict:
                 warnings.extend(r_warns)
 
     elif ext == ".gjf":
-        text = p.read_text(encoding="utf-8", errors="ignore")
+        text, _ = read_text_smart(p)
         coords = _parse_gjf_coords(text)
         if not coords:
             raise ValueError("未能从 gjf 解析出 Cartesian 坐标块")
@@ -351,7 +351,7 @@ def extract_smiles_from_file(path: str) -> Dict:
                 warnings.extend(r_warns)
 
     elif ext in (".out", ".log"):
-        text = p.read_text(encoding="utf-8", errors="ignore")
+        text, _ = read_text_smart(p)
         coords, dummy_skipped = _parse_orientation_block(text)
         if not coords:
             raise ValueError("未能从 out/log 找到 Standard/Input orientation 坐标块")

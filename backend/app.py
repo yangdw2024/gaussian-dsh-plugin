@@ -15,14 +15,18 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
+from .audit_log import export_audit_report, read_audit_entries
 from .basis_set import basis_set_client
 from .config import SERVICE_VERSION, settings
+from .doctor import run_doctor
+from .encoding_utils import read_text_smart
 from .gaussian_input import GaussianInputRequest, generate_gjf, validate_gjf
 from .gaussian_output import output_to_dict, parse_gaussian_log
 from .job_manager import job_manager
-from .keywords import get_all_categories, get_category, search_keywords
+from .keywords import diagnose_error_text, get_all_categories, get_category, search_keywords
 from .memory_guard import memory_guard
 from .process_utils import kill_process_tree
 from .resource_scheduler import chem_scheduler, ResourceBusyError
@@ -554,7 +558,7 @@ def api_parse_output(req: ParseOutputRequest):
                 status_code=413,
                 detail=f"日志文件过大，超过限制 {max_log_mb} MB（防止 OOM）",
             )
-        content = path.read_text(encoding="utf-8", errors="ignore")
+        content, _ = read_text_smart(path)
         filename = path.name
 
     if not content:
@@ -837,26 +841,39 @@ def api_keywords(query: Optional[str] = None, category: Optional[str] = None):
     return {"categories": get_all_categories()}
 
 
+@app.get("/v1/doctor")
+def api_doctor(check_path: Optional[str] = None):
+    """只读环境自检诊断端点（等价于 `gp doctor --json`）。"""
+    return run_doctor(check_path=check_path)
+
+
+@app.get("/v1/audit/export")
+def api_audit_export(
+    format: str = "json",
+    limit: int = 100,
+    event_type: Optional[str] = None,
+    verify_chain: bool = True,
+):
+    """只读脱敏执行审计日志导出（含 SHA-256 哈希链校验；绝不返回密钥或明文授权令牌）。"""
+    fmt = (format or "json").strip().lower()
+    if fmt not in {"json", "jsonl", "csv"}:
+        raise HTTPException(status_code=400, detail="format 必须为 json、jsonl 或 csv")
+    if fmt == "json":
+        return read_audit_entries(limit=limit, event_type=event_type, verify_chain=verify_chain)
+    text = export_audit_report(fmt=fmt, limit=limit, event_type=event_type, verify_chain=verify_chain)
+    media = "text/csv; charset=utf-8" if fmt == "csv" else "application/x-ndjson; charset=utf-8"
+    return PlainTextResponse(content=text, media_type=media)
+
+
 # ============ 错误诊断 ============
 
 @app.post("/v1/diagnose")
 def api_diagnose(req: DiagnoseRequest):
     """错误诊断：匹配内置错误库 + Sobko 检索解决方案。"""
-    error_lower = req.error_text.lower()
-    diagnoses = []
-
-    # 匹配内置错误库
-    for item in get_category("常见错误与解决方案"):
-        if item["keyword"].lower() in error_lower or any(
-            kw in error_lower for kw in item["description"].lower().split()
-        ):
-            diagnoses.append({
-                "type": "builtin",
-                "error": item["keyword"],
-                "description": item["description"],
-                "solution": item["usage"],
-                "notes": item["notes"],
-            })
+    diagnoses = [
+        {**item, "type": item.get("source", "builtin")}
+        for item in diagnose_error_text(req.error_text, log_tail=req.log_tail)
+    ]
 
     # Sobko 检索相关解决方案
     sobko_results = []

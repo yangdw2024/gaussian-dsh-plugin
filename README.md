@@ -52,12 +52,50 @@ AI 计算化学工程助手 —— 同时支持 **DeepSeek Harness (DSH) 原生�
 # 运行全部 Python 单元测试与科研/安全/跨进程回归套件
 python -m unittest discover -s tests -v
 
+# 导出只读执行审计日志（JSON / CSV / JSONL，含 SHA-256 哈希链校验）
+python -m backend.audit_log --format json --limit 50
+
+# 运行一键环境自检（自动探测 g16/formchk/Multiwfn/VMD/OpenBabel、编码、中文路径与三层门禁）
+python -m backend.doctor
+
+# 运行 3 个端到端科研算例闭环并生成 SVG/PNG 图表
+python examples/scientific_workflows/verify_all.py
+
 # 重新构建 DSH JS 扩展与 UI
 npm run build
 
 # 打包 Agensi standalone skill ZIP（校验 SKILL.md 根目录结构与脱敏）
 python scripts/package_agensi_skills.py
 ```
+
+---
+
+## 环境自检与审计工具 / `gp doctor` & Audit Ledger
+
+- **跨环境自检 (`gp doctor` / `python -m backend.doctor`)**：一键检测 Gaussian 16、formchk、Multiwfn、VMD、Open Babel、RDKit 路径与可执行权限、目录可写性、含空格/中文路径兼容性、GBK/UTF-8 编码风险以及三层安全门禁状态，并针对 Windows PowerShell / Linux bash 给出精确修复命令（同时通过只读接口 `GET /v1/doctor` 暴露）。
+- **防篡改执行审计日志 (`gp audit-export` / `python -m backend.audit_log`)**：将每次预检 SHA-256、人工授权指纹（绝不记录明文密钥或令牌）、提交命令 `argv` 及子进程 `exit_code` 追加至 `<data_dir>/approvals/execution_audit.jsonl`（带 SHA-256 哈希链校验，支持 `json` / `jsonl` / `csv` 与 `GET /v1/audit/export` 只读导出）。
+
+---
+
+## 端到端科研算例 / Reproducible Scientific Workflows
+
+详见 [`examples/scientific_workflows/`](./examples/scientific_workflows/README.md)（全部支持离线验证与图表产出）：
+1. **[Case 1 · 基态 Opt+Freq 与消虚频闭环](./examples/scientific_workflows/01_ground_state_opt_freq/README.md)**（含脱敏真实 Gaussian 16 Rev A.03 苯优化日志、小虚频自动诊断修复与轨道能级图）
+2. **[Case 2 · TD-DFT 垂直激发态与电子-空穴后处理](./examples/scientific_workflows/02_tddft_excited_state_hole_electron/README.md)**（光学带隙 vs KS 能隙区分、Multiwfn `18 -> 1` 脚本及 UV-Vis 光谱图）
+3. **[Case 3 · 四点法内重组能 $\lambda_h$ 评估](./examples/scientific_workflows/03_four_point_reorganization_energy/README.md)**（中性/阳离子四态自洽校验与 Marcus 双势阱示意图）
+
+---
+
+## 已实测 OS × 软件版本兼容矩阵 / Compatibility Matrix
+
+> 仅列出当前已通过真实本地工作站或 GitHub Actions CI 实测验证的组合；未测试平台一律明确标注，不做虚假兼容承诺。
+
+| 操作系统 | Python / Node | 外部科学软件 | 验证范围与状态 | 限制与说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Windows 10 / 11 x64** (`windows-latest` CI + 实机) | Python `3.12.10` / Node `20` & `24` | Gaussian 16 `Rev A.03` (`g16.exe`, `formchk.exe`)、Multiwfn `3.8` (`Multiwfn.exe`)、VMD `1.9.x` (`vmd.exe`)、Open Babel `3.2.1`、RDKit `2026.9.1` | ✅ **已实测通过**（DSH 桌面插件、MCP `stdio`、含空格/中文路径、GBK/UTF-8 混编日志、四点法/虚频/TD-DFT 解析、`gp doctor`） | 默认开启 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`；需人工运行 `gp approve` 才能拉起真实 `g16.exe` |
+| **Ubuntu Linux x64** (`ubuntu-latest` CI) | Python `3.12` / Node `20` | RDKit `2026.9.1`、`g16`/`Multiwfn_noGUI`/`vmd`/`obabel`（`PATH` / `g16root` 自动探测） | ✅ **CI 全套单测通过**（输入生成、SMILES 3D、大日志解析/报错诊断、`0o700`/`0o600` 权限隔离、审计链校验、`gp doctor`） | CI 环境无真实商业 `g16`/`Multiwfn` 二进制，外部执行路径在无软件环境下验证优雅降级 |
+| **macOS** | — | — | ⚠️ **未测试 (Untested)** | 理论遵循 POSIX 逻辑，但尚未在 Apple Silicon / Intel macOS 实机与 CI 实测 |
+| **Slurm / PBS / SGE 集群** | Python `3.10–3.12` | `g16` / `Multiwfn_noGUI` | ⚠️ **适配器就绪，集群真实作业未在 CI 实测** | `gp doctor` 可探测调度器环境与 `g16root`；建议配合 `SECURITY.md` §1.3 服务账号隔离规范使用 |
 
 ---
 
@@ -81,12 +119,12 @@ python scripts/package_agensi_skills.py
 | `GAUSSIAN_BACKEND_MODE` | `managed` | `managed`（插件托管后端进程）或 `external` |
 | `GAUSSIAN_BACKEND_URL` | `http://127.0.0.1:8765` | `external` 模式下连接的后端地址 |
 | `GAUSSIAN_ALLOW_REAL_EXECUTION` | `false` | **宿主真实计算总开关**；设为 `true` 后仍需人工签发单次 HMAC 令牌 |
-| `GAUSSIAN_EXE` | `D:\G16W\g16.exe` | 用户本机 Gaussian 16 主程序路径 |
-| `FORMCHK_EXE` | `D:\G16W\formchk.exe` | Gaussian `formchk` 路径 |
-| `MULTIWFN_EXE` | `D:\Multiwfn\Multiwfn_3.8_bin_Win64\Multiwfn.exe` | Multiwfn 3.8 可选后处理路径 |
-| `VMD_EXE` | `D:\VMD\vmd.exe` | VMD 可选渲染路径 |
-| `GAUSSIAN_WORK_DIR` | `%USERPROFILE%\.gaussian-dsh\gjf` *(或配置覆盖)* | 科研输入 / 输出 / `.chk` 受控读写目录 |
-| `GAUSSIAN_DATA_DIR` | `%USERPROFILE%\.gaussian-dsh` | 任务状态、跨进程锁、授权目录及后处理产物根目录 |
+| `GAUSSIAN_EXE` | 自动从 `PATH` / `g16root` / 系统目录探测 | 用户本机 Gaussian 16 主程序路径（Windows `g16.exe` / Linux `g16`） |
+| `FORMCHK_EXE` | 随 `GAUSSIAN_EXE` 同目录或 `PATH` 探测 | Gaussian `formchk` 路径 |
+| `MULTIWFN_EXE` | 自动从 `PATH` / `Multiwfnpath` 探测 | Multiwfn 3.8 可选后处理路径（Linux 优先 `Multiwfn_noGUI`） |
+| `VMD_EXE` | 自动从 `PATH` 探测 | VMD 可选渲染路径 |
+| `GAUSSIAN_WORK_DIR` | `~/.gaussian-dsh/gjf` *(可用环境变量覆盖)* | 科研输入 / 输出 / `.chk` 受控读写目录（建议纯英文无空格） |
+| `GAUSSIAN_DATA_DIR` | `~/.gaussian-dsh` | 任务状态、跨进程锁、授权目录及审计日志根目录 |
 | `GAUSSIAN_DEFAULT_MEM` | `12GB` | 默认内存预算 |
 | `GAUSSIAN_DEFAULT_NPROC` | `8` | 默认 CPU 核数 |
 | `GAUSSIAN_MAX_LOG_SIZE_MB` | `100` | HTTP 解析最大 `.log` 文件体积限制（超限返回 `413`） |

@@ -1,0 +1,21 @@
+{
+  "case": "02_tddft_excited_state_hole_electron",
+  "method": "CAM-B3LYP",
+  "basis": "6-31G(d)",
+  "s1_optical_gap_ev": 2.481,
+  "s1_wavelength_nm": 499.73,
+  "s1_oscillator_strength": 0.842,
+  "ks_homo_lumo_gap_ev": 8.177022,
+  "excited_states_count": 6,
+  "scientific_caveats": [
+    "homo_lumo_gap (Hartree) 与 homo_lumo_gap_ev (eV) 为基态单电子 KS/HF 轨道能隙，不等同于 TD-DFT 光学带隙/激发能。"
+  ],
+  "multiwfn_scripts": [
+    "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\multiwfn_hole_electron.txt",
+    "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\multiwfn_homo_lumo_cubes.txt"
+  ],
+  "visualizations": {
+    "svg": "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\uv_vis_spectrum.svg",
+    "png": "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\uv_vis_spectrum.png"
+  }
+}

@@ -158,16 +158,38 @@ def parse_gaussian_log(content: str, filename: str = "") -> GaussianOutput:
             out.incomplete_multistep = True
             out.warnings.append("多步 Link1 计算仅部分步骤完成，后续步骤发生 Error termination 或未完成。")
 
-    # 错误终止详情（取最后一次 Lnk1e）
+    # 错误终止详情（取最后一次 Lnk1e 与细分链接错误类型）
     lnk_errs = list(re.finditer(r"Error termination via Lnk1e in[^\n]+(?:\n([^\n]+))?", content))
     if lnk_errs and last_err_pos >= last_norm_pos:
         last_err = lnk_errs[-1]
         detail = (last_err.group(1) or "").strip()
-        out.error_message = detail or last_err.group(0).strip()
-    if "Out-of-memory" in content or "out of memory" in content:
-        out.error_message = (out.error_message or "") + " | 内存不足 (Out-of-memory)"
-    if "Convergence failure" in content or "convergence failure" in content:
-        out.error_message = (out.error_message or "") + " | SCF 收敛失败"
+        header = last_err.group(0).splitlines()[0].strip()
+        out.error_message = f"{header} | {detail}" if detail and detail not in header else (detail or header)
+    elif err_matches and last_err_pos >= last_norm_pos:
+        # e.g. "Error termination request processed by link 9999."
+        snippet_start = last_err_pos
+        snippet_line = content[snippet_start : snippet_start + 240].splitlines()[0].strip()
+        out.error_message = snippet_line
+
+    low_content = content.lower()
+    err_tags: List[str] = []
+    if "out-of-memory" in low_content or "could not allocate memory" in low_content or "insufficient memory" in low_content or "galloc:" in low_content:
+        err_tags.append("内存不足 (Out-of-memory)")
+    if "convergence failure" in low_content or "convergence criterion not met" in low_content or "l502" in low_content:
+        err_tags.append("SCF 收敛失败 (L502)")
+    if "l9999" in low_content or "link 9999" in low_content or "number of steps exceeded" in low_content or "optimization stopped" in low_content:
+        err_tags.append("几何优化步数超限/震荡 (L9999)")
+    if "erroneous write" in low_content or "no space left on device" in low_content or "disk quota exceeded" in low_content or "write error in ntrext" in low_content:
+        err_tags.append("磁盘空间不足/文件写入错误 (Disk/IO error)")
+    if "formbx had a problem" in low_content or "linear angle in tors" in low_content or "l103" in low_content:
+        err_tags.append("内坐标构建失败 (L103)")
+    if "l301" in low_content and ("basis" in low_content or not out.normal_termination):
+        err_tags.append("基组/积分初始化异常 (L301)")
+
+    if not out.normal_termination:
+        for tag in err_tags:
+            if not out.error_message or tag not in out.error_message:
+                out.error_message = f"{out.error_message} | {tag}" if out.error_message else tag
 
     # 方法、基组与任务类型（多步 Link1 取最后一条 route 对应终态性质）
     route = ""
@@ -328,11 +350,10 @@ def parse_gaussian_log(content: str, filename: str = "") -> GaussianOutput:
             for s, sym, ev, nm, fval in td_matches[:20]
         ]
 
-    # 偶极矩（Debye）
+    # 偶极矩（Debye）——限制跨行窗口，避免大日志 re.DOTALL 回溯
     dipole_match = re.findall(
-        r"Dipole moment.*?Debye.*?X=\s*([-\d.]+)\s+Y=\s*([-\d.]+)\s+Z=\s*([-\d.]+)\s+Tot=\s*([-\d.]+)",
+        r"Dipole moment[^\n]*Debye[^\n]*\r?\n\s*X=\s*([-\d.]+)\s+Y=\s*([-\d.]+)\s+Z=\s*([-\d.]+)\s+Tot=\s*([-\d.]+)",
         content,
-        re.DOTALL,
     )
     if dipole_match:
         dip = _safe_float(dipole_match[-1][3])

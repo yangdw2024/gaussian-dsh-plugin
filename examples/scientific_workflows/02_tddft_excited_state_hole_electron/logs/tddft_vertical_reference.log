@@ -1,0 +1,28 @@
+ Entering Gaussian System, Link 0=g16
+ #p CAM-B3LYP/6-31G(d) td=(nstates=6) scrf=(smd,solvent=chloroform) iop(9/40=4)
+ ------------------------------------------------------------------------------
+ TD-DFT vertical excitation reference output (IOp(9/40=4) configuration CI coeffs)
+ ------------------------------------------------------------------------------
+ Charge =  0 Multiplicity = 1
+ NAtoms= 6 NBasis= 68
+ SCF Done:  E(RCAM-B3LYP) =  -246.812450190     A.U. after   11 cycles
+ Alpha  occ. eigenvalues --  -0.36520  -0.30110  -0.25840
+ Alpha virt. eigenvalues --   0.04210   0.09850   0.16200
+ Excitation energies and oscillator strengths:
+ Excited State   1:      Singlet-A      2.4810 eV  499.73 nm  f=0.8420  <S**2>=0.000
+      14 -> 15         0.69120
+ Excited State   2:      Singlet-A      3.1950 eV  388.06 nm  f=0.1140  <S**2>=0.000
+      13 -> 15         0.64210
+ Excited State   3:      Singlet-A      3.7820 eV  327.83 nm  f=0.3910  <S**2>=0.000
+      14 -> 16         0.61840
+ Excited State   4:      Singlet-A      4.3100 eV  287.67 nm  f=0.0520  <S**2>=0.000
+      12 -> 15         0.58120
+ Excited State   5:      Singlet-A      4.8900 eV  253.55 nm  f=0.2280  <S**2>=0.000
+      13 -> 16         0.60110
+ Excited State   6:      Singlet-A      5.3400 eV  232.18 nm  f=2.1200  <S**2>=0.000
+      14 -> 17         0.48920
+ Dipole moment (field-independent basis, Debye):
+    X=              3.4120    Y=              1.2040    Z=              0.0000  Tot=              3.6182
+ Job cpu time:       0 days  0 hours  2 minutes 41.3 seconds.
+ Elapsed time:       0 days  0 hours  0 minutes 23.8 seconds.
+ Normal termination of Gaussian 16 at Tue Dec 01 09:20:00 2026.

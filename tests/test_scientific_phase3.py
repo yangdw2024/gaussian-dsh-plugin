@@ -14,6 +14,7 @@ Covers the 10 computational chemistry accuracy boundaries audited in Phase 3:
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -23,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import unittest
 
 from backend.basis_set import BasisSetClient
+from backend.config import settings
 from backend.fchk_reader import generate_mo_level_svg, read_fchk_orbital_info
 from backend.gaussian_input import GaussianInputRequest, generate_gjf
 from backend.gaussian_output import (
@@ -101,8 +103,9 @@ class TestScientificPhase3(unittest.TestCase):
         self.assertAlmostEqual(d["lumo_energy_ev"], round(0.5 * HARTREE_TO_EV, 6), places=6)
         self.assertAlmostEqual(d["homo_lumo_gap_ev"], round(1.0 * HARTREE_TO_EV, 6), places=6)
 
-        fchk_sample = Path(r"D:\Multiwfn\Multiwfn_3.8_bin_Win64\examples\CH3Cl.fchk")
-        if fchk_sample.exists():
+        fchk_env = os.environ.get("GAUSSIAN_TEST_SAMPLE_FCHK", "").strip()
+        fchk_sample = Path(fchk_env) if fchk_env else (settings.multiwfn_exe.parent / "examples" / "CH3Cl.fchk" if settings.multiwfn_exe else None)
+        if fchk_sample and fchk_sample.exists():
             info = read_fchk_orbital_info(fchk_sample)
             self.assertIsNotNone(info.gap)
             self.assertAlmostEqual(info.gap, (info.lumo_energy - info.homo_energy) * 27.2114, places=3)
@@ -138,7 +141,7 @@ class TestScientificPhase3(unittest.TestCase):
         missing_corr_log = """
  # CCSD(T)/cc-pVTZ
  SCF Done:  E(RHF) =  -76.050000000     A.U. after    7 cycles
- Error termination via Lnk1e in D:\\G16W\\l913.exe
+ Error termination via Lnk1e in l913.exe
 """
         miss_res = output_to_dict(parse_gaussian_log(missing_corr_log))
         self.assertFalse(miss_res["normal_termination"])

@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 
 # 关键词参考数据：category -> [{keyword, description, usage, notes}]
@@ -56,12 +56,14 @@ KEYWORD_REFERENCE: Dict[str, List[Dict]] = {
         {"keyword": "gfprint", "description": "打印完整轨道系数", "usage": "# B3LYP/6-31G(d) gfprint", "notes": "比 pop=full 更详细。"},
     ],
     "常见错误与解决方案": [
-        {"keyword": "Convergence failure", "description": "SCF 收敛失败", "usage": "scf=xqc scf=(maxcycle=200) guess=read", "notes": "方案：①加 scf=xqc；②加大 maxcycle；③用 guess=read 从 chk 读初猜；④降低积分精度 int=fine；⑤小基组预优化。"},
-        {"keyword": "Error termination in l101.exe", "description": "优化失败（通常是坐标问题或不收敛）", "usage": "opt=loose 或 opt=gdiis 或 opt=calcfc", "notes": "方案：①检查初始结构合理性；②用 opt=loose 放宽判据；③用 opt=gdiis 换算法；④小基组预优化。"},
-        {"keyword": "Out-of-memory / 内存不足", "description": "内存超限", "usage": "%mem=12GB（不要超过物理内存）", "notes": "方案：①降低 mem（必须 < 物理内存）；②减少 nproc；③去掉 calcfc/calcall；④用 direct 模式减少磁盘；⑤大体系分步骤计算。"},
-        {"keyword": "File operation error", "description": "文件读写错误（通常是 chk 或 rwf）", "usage": "%rwf=/path/to/scratch", "notes": "方案：①检查磁盘空间；②指定 %rwf 到有空间的盘；③删除旧 chk 重新开始；④检查文件名含特殊字符。"},
-        {"keyword": "Basis set specification error", "description": "基组指定错误", "usage": "用 gen 关键字 + 附加段提供基组", "notes": "方案：①确认基组名拼写；②含重元素用 ECP（如 lanl2dz, sdd）；③自定义基组用 gen/genecp。"},
-        {"keyword": "The combination of multiplicity and charge is inconsistent", "description": "电荷与自旋多重度不匹配", "usage": "检查 charge 和 multiplicity", "notes": "闭壳层 multiplicity=1；自由基 multiplicity=2；电子数 = 原子序数之和 - charge；multiplicity = 2S+1。"},
+        {"keyword": "Convergence failure / L502 / l502", "description": "SCF 收敛失败 (Link 502)", "usage": "scf=(xqc,maxcycle=256) guess=read", "notes": "方案：①加 scf=xqc（先 DIIS 后二次收敛 QC）；②加大 scf=(maxcycle=256)；③检查电荷和自旋多重度；④用 guess=read 从 chk 读初猜或 iop(5/13=1) 检查震荡；⑤小基组或关闭增量 Fock (scf=noincfock)。"},
+        {"keyword": "Optimization stopped / L9999 / l9999 / Number of steps exceeded", "description": "几何优化震荡或步数耗尽 (Link 9999)", "usage": "opt=(maxcycles=150,calcfc) int=ultrafine", "notes": "方案：①从最后一步优化结构继续优化并加 opt=(maxcycles=150)；②升级积分格点 int=ultrafine 消除数值噪音；③柔性分子/平坦势能面用 opt=calcfc 或 opt=gdiis；④检查收敛表四项力/位移是否卡在平缓区，必要时 opt=tight。"},
+        {"keyword": "Error termination in l101.exe / l103.exe / FormBX", "description": "输入或内坐标优化失败 (Link 101/103)", "usage": "opt=cartesian 或 opt=(gdiis,calcfc)", "notes": "方案：①检查输入末尾空行与电荷自旋（l101）；②内坐标线性二面角崩溃（FormBX had a problem / l103）时，微调三原子夹角偏离 180° 或改用 opt=cartesian / opt=calcfc。"},
+        {"keyword": "Imaginary frequency / 虚频 / negative frequency", "description": "频率分析存在虚频（非局域极小值）", "usage": "opt=(tight,calcfc) int=ultrafine freq", "notes": "方案：①若是甲基旋转/数值噪声小虚频（>-50 cm^-1），提高格点 int=ultrafine 并用 opt=tight 重优化；②若为较大虚频，沿虚频简正振动模式微调坐标约 0.1 Å 打破对称性后重新 opt freq；③若目标是过渡态 TS，保留恰好 1 个沿反应坐标的虚频并接 IRC 验证。"},
+        {"keyword": "Out-of-memory / galloc / 内存不足", "description": "物理内存或配额超限", "usage": "%mem=12GB（严格低于物理内存，建议留出 20% 余量）", "notes": "方案：①降低 %mem（必须 < 宿主机可用物理内存）；②减少 %nprocshared；③大体系去掉 opt=calcfc/calcall 避免 Hessian 内存爆炸；④使用 direct SCF；⑤必要时增加节点或降低基组。"},
+        {"keyword": "Erroneous write / No space left on device / File operation error / 磁盘不足", "description": "临时文件 rw/chk 读写或磁盘空间不足", "usage": "%rwf=/scratch/job.rwf 与定期清理 rwf", "notes": "方案：①检查工作目录与 GAUSSIAN_SCRDIR 剩余磁盘空间；②指定 %rwf 到大容量高速盘并配合 %nosave（置于 %chk 之前）；③删除残留损坏的旧 .chk/.rwf 后重试；④避免路径包含特殊字符或超长目录。"},
+        {"keyword": "Basis set specification error / L301 / l301", "description": "基组/赝势或路线关键词定义错误 (Link 301)", "usage": "使用 gen/genecp 并在附加段补全基组与 **** 结束符", "notes": "方案：①核对基组名拼写及元素支持范围；②过渡金属/重元素（如 Pd, Pt, I）必须指定 ECP（如 lanl2dz, sdd, def2tzvp）；③Gen/GenECP 附加段必须以四星号 **** 分隔且末尾留空行。"},
+        {"keyword": "The combination of multiplicity and charge is inconsistent", "description": "电荷与自旋多重度不匹配", "usage": "检查 charge 和 multiplicity（2S+1）", "notes": "闭壳层分子总电子数为偶数且 multiplicity=1；单自由基总电子数为奇数且 multiplicity=2；电子数 = 原子序数之和 - charge。"},
     ],
 }
 
@@ -97,3 +99,31 @@ def get_all_categories() -> List[str]:
 def get_category(category: str) -> List[Dict]:
     """获取指定分类的所有关键词。"""
     return KEYWORD_REFERENCE.get(category, [])
+
+
+def diagnose_error_text(error_text: str, log_tail: Optional[str] = None) -> List[Dict]:
+    """根据 Gaussian 报错文本和日志尾部匹配内置诊断方案（供 MCP 与 HTTP 共用）。"""
+    combined_text = f"{error_text or ''}\n{log_tail or ''}".lower()
+    diagnoses: List[Dict] = []
+    seen_errors = set()
+    for item in get_category("常见错误与解决方案"):
+        raw_kw = item.get("keyword", "")
+        desc = item.get("description", "").lower()
+        kw_parts = [p.strip().lower() for p in raw_kw.split("/") if p.strip()]
+        desc_tokens = [w.strip("()（）.,:;") for w in desc.split() if len(w.strip("()（）.,:;")) > 3]
+        matched = any(p in combined_text for p in kw_parts) or any(
+            w in combined_text for w in desc_tokens
+        )
+        if matched and raw_kw not in seen_errors:
+            seen_errors.add(raw_kw)
+            diagnoses.append(
+                {
+                    "source": "builtin",
+                    "error": raw_kw,
+                    "description": item.get("description"),
+                    "solution": item.get("usage"),
+                    "notes": item.get("notes"),
+                }
+            )
+    return diagnoses
+

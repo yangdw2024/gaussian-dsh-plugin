@@ -1,0 +1,33 @@
+ Entering Gaussian System, Link 0=g16
+ #p B3LYP/6-31G(d,p) opt=(tight,calcfc) int=ultrafine freq
+ ----------------------------------------------------------
+ Re-optimized ground-state minimum (0 imaginary modes)
+ ----------------------------------------------------------
+ Charge =  0 Multiplicity = 1
+ NAtoms= 3 NBasis= 24
+ SCF Done:  E(RB3LYP) =  -76.4089528701     A.U. after    6 cycles
+         Item               Value     Threshold  Converged?
+ Maximum Force            0.000002     0.000015     YES
+ RMS     Force            0.000001     0.000010     YES
+ Maximum Displacement     0.000012     0.000060     YES
+ RMS     Displacement     0.000008     0.000040     YES
+ Optimization completed.
+    -- Stationary point found.
+ Alpha  occ. eigenvalues --  -19.12000  -1.01500  -0.52000  -0.37500  -0.29210
+ Alpha virt. eigenvalues --    0.04120   0.11800   0.48200
+ Harmonic frequencies (cm**-1), IR intensities (KM/Mole):
+                      1                      2                      3
+                      A1                     B2                     A1
+ Frequencies --  1648.5020              3825.1200              3935.4500
+ Zero-point correction=                           0.021540 (Hartree/Particle)
+ Thermal correction to Energy=                    0.024376
+ Thermal correction to Enthalpy=                  0.025320
+ Thermal correction to Gibbs Free Energy=         0.003920
+ Sum of electronic and zero-point Energies=          -76.387413
+ Sum of electronic and thermal Enthalpies=           -76.383633
+ Sum of electronic and thermal Free Energies=        -76.405033
+ Dipole moment (field-independent basis, Debye):
+    X=              0.0000    Y=              0.0000    Z=              1.8540  Tot=              1.8540
+ Job cpu time:       0 days  0 hours  0 minutes 12.4 seconds.
+ Elapsed time:       0 days  0 hours  0 minutes  4.1 seconds.
+ Normal termination of Gaussian 16 at Tue Dec 01 09:05:00 2026.

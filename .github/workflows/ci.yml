@@ -8,7 +8,11 @@ on:
 
 jobs:
   python-and-skills-ci:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,11 +37,22 @@ jobs:
           npm install --no-audit --no-fund esbuild@0.25.12
           node scripts/build.mjs
 
+      - name: Run cross-platform environment doctor smoke check
+        env:
+          GAUSSIAN_ALLOW_REAL_EXECUTION: "false"
+        run: |
+          python -m backend.doctor --json
+          node bin/gp.mjs doctor --json
+
       - name: Run Python test suite (safe mock/unit tests only)
         env:
           GAUSSIAN_ALLOW_REAL_EXECUTION: "false"
         run: |
           python -m unittest discover -s tests -v
+
+      - name: Verify cross-platform audit exporter
+        run: |
+          python -m backend.audit_log --format json --limit 10
 
       - name: Package & audit Agensi standalone skills
         run: |

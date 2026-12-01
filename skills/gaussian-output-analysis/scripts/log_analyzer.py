@@ -16,13 +16,13 @@ HARTREE_TO_EV = 27.211386245988
 HARTREE_TO_KCAL = 627.5094740631
 
 DIAG_RULES = [
-    ("l9999", re.compile(r"Error termination via Lnk1e.*l9999|galloc.*not enough|Opt.*exceeded", re.I),
+    ("l9999", re.compile(r"Error termination via Lnk1e.*l9999|Error termination request processed by link 9999|Number of steps exceeded|Optimization stopped|Opt.*exceeded", re.I),
      "Geometry optimization exceeded max steps",
      "Inspect last geometry & Max Force/Disp trend; increase opt=(maxcycles=200), tighten StepSize, or add opt=(calcfc,Cartesian)."),
-    ("l502", re.compile(r"Error termination.*l502|Convergence failure -- run terminated", re.I),
+    ("l502", re.compile(r"Error termination.*l502|Convergence failure -- run terminated|Convergence criterion not met", re.I),
      "SCF wavefunction convergence failure",
      "Switch to scf=(xqc,maxcycle=256) or scf=(yqc,vshift=300), verify spin multiplicity/charge, or use stable=opt."),
-    ("l301", re.compile(r"Standard basis .* unknown|Basis set data is not available|l301\.exe", re.I),
+    ("l301", re.compile(r"Standard basis .* unknown|Basis set data is not available|l301(?:\.exe)?", re.I),
      "Basis set specification or GenECP block error",
      "Verify Gen/GenECP atom element termination line ('****' after every block and ECP block at end with trailing blank line)."),
     ("l103", re.compile(r"Error termination.*l103|FormBX had a problem|NTrRot", re.I),
@@ -31,7 +31,7 @@ DIAG_RULES = [
     ("l913", re.compile(r"Error termination.*l913|Insufficient memory.*l913", re.I),
      "Post-SCF / TD-DFT amplitude or memory limit failure",
      "Increase %mem= (below physical RAM), reduce td=(nstates=...), or restart from converged SCF guess=read."),
-    ("disk_or_mem", re.compile(r"Erroneous write|Disk quota exceeded|Out of memory|malloc failed", re.I),
+    ("disk_or_mem", re.compile(r"Erroneous write|No space left on device|Disk quota exceeded|Out-of-memory|Out of memory|galloc:|malloc failed", re.I),
      "Disk quota or RAM allocation exceeded",
      "Lower %mem to <=75% physical RAM, prune large .rwf intermediates with %nosave, or check scratch disk space."),
 ]
@@ -54,16 +54,26 @@ CPU_RE = re.compile(r"Job cpu time:\s*(.+)")
 WALL_RE = re.compile(r"Elapsed time:\s*(.+)")
 
 
+def _read_text_smart(path: Path) -> str:
+    raw = path.read_bytes()
+    for enc in ("utf-8-sig", "utf-8", "gb18030", "cp1252"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
 def analyze_log(text: str, filename: str = "output.log") -> Dict[str, Any]:
     norm_count = len(re.findall(r"Normal termination of Gaussian", text))
-    err_match = re.search(r"Error termination via Lnk1e in .*?(l\d+\.exe)", text)
+    err_match = re.search(r"Error termination (?:via Lnk1e in .*?(l\d+(?:\.exe)?)|request processed by (link \d+))", text)
     routes = ROUTE_LINE_RE.findall(text)
     link1_count = max(len(LINK1_RE.findall(text)), 1 if routes else 0)
     route_steps = max(link1_count, len(routes), 1) if (routes or norm_count) else 1
 
     # Detect multi-step logs where step 1 passed but step 2 crashed
     incomplete_multistep = False
-    if err_match:
+    if err_match or "Error termination" in text:
         normal_termination = False
     elif route_steps > 1 and norm_count < route_steps:
         normal_termination = False
@@ -166,7 +176,7 @@ def main() -> int:
     args = parser.parse_args()
 
     p = Path(args.log_file)
-    data = analyze_log(p.read_text(encoding="utf-8", errors="replace"), filename=p.name)
+    data = analyze_log(_read_text_smart(p), filename=p.name)
     if args.format == "json":
         print(json.dumps(data, indent=2, ensure_ascii=False))
     else:

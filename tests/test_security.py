@@ -1,6 +1,7 @@
 """Unit tests for backend.security path validation, boundary guard and Read/Write permission separation."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -43,8 +44,9 @@ class TestSecurity(unittest.TestCase):
         self.assertIn("Security Boundary Violation", str(ctx.exception))
 
     def test_absolute_unauthorized_path_read(self):
+        outside = r"C:\Windows\win.ini" if os.name == "nt" else "/etc/hosts"
         with self.assertRaises(PermissionError) as ctx:
-            validate_safe_path("C:\\Windows\\win.ini", mode="read")
+            validate_safe_path(outside, mode="read")
         self.assertIn("Security Boundary Violation", str(ctx.exception))
 
     def test_null_byte_rejection(self):
