@@ -32,6 +32,7 @@ else:
     import fcntl
 
 from .config import settings
+from .encoding_utils import ensure_utf8_stdio
 
 _THREAD_LOCK = threading.Lock()
 _GENESIS_HASH = "0" * 64
@@ -293,6 +294,7 @@ def export_audit_report(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Read-only tamper-evident Gaussian execution audit log exporter.")
     parser.add_argument("--format", choices=("json", "jsonl", "csv"), default="json", help="Output format")
     parser.add_argument("--limit", type=int, default=100, help="Max entries to export (default: 100)")

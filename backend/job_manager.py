@@ -796,31 +796,58 @@ class JobManager:
                     ),
                     "job": asdict(job),
                 }
-            try:
-                result = subprocess.run(
-                    ["taskkill", "/F", "/T", "/PID", str(target_pid)],
-                    capture_output=True, timeout=10,
-                )
-                kill_ok = (result.returncode == 0)
-                err_txt, _ = decode_bytes_smart(result.stderr or b"")
-                out_txt, _ = decode_bytes_smart(result.stdout or b"")
-                kill_detail = (err_txt or out_txt or "taskkill").strip()
-            except Exception as tk_exc:
-                # taskkill 抛异常（如找不到命令）：尝试 POSIX 信号兜底
+            if os.name == "nt":
+                try:
+                    result = subprocess.run(
+                        ["taskkill", "/F", "/T", "/PID", str(target_pid)],
+                        capture_output=True, timeout=10,
+                    )
+                    kill_ok = (result.returncode == 0)
+                    err_txt, _ = decode_bytes_smart(result.stderr or b"")
+                    out_txt, _ = decode_bytes_smart(result.stdout or b"")
+                    kill_detail = (err_txt or out_txt or "taskkill").strip()
+                except Exception as tk_exc:
+                    try:
+                        os.kill(target_pid, signal.SIGTERM)
+                        kill_ok = True
+                        kill_detail = f"taskkill 不可用，已尝试 os.kill：{tk_exc}"
+                    except Exception as kill_exc:
+                        kill_ok = False
+                        kill_detail = f"taskkill 与 os.kill 均失败：{tk_exc}; {kill_exc}"
+            else:
                 try:
                     os.kill(target_pid, signal.SIGTERM)
                     kill_ok = True
-                    kill_detail = f"taskkill 不可用，已尝试 os.kill：{tk_exc}"
+                    kill_detail = "SIGTERM"
+                except ProcessLookupError:
+                    kill_ok = True
+                    kill_detail = "process already exited"
                 except Exception as kill_exc:
                     kill_ok = False
-                    kill_detail = f"taskkill 与 os.kill 均失败：{tk_exc}; {kill_exc}"
+                    kill_detail = f"os.kill(SIGTERM) 失败：{kill_exc}"
 
-            # 轮询最多 5 秒，确认目标 PID 已退出
+            # 轮询最多 5 秒，确认目标 PID 已退出；若拥有 Popen 句柄则及时 poll 回收僵尸
+            tracked_proc = self._processes.get(job_id)
             gone = False
-            for _ in range(10):
+            for attempt in range(10):
+                if tracked_proc is not None:
+                    try:
+                        tracked_proc.poll()
+                    except Exception:
+                        pass
                 if not self._pid_alive(target_pid):
                     gone = True
                     break
+                if os.name != "nt" and attempt == 4:
+                    # POSIX 下 2 秒后仍存活则升级至 SIGKILL，确保能终止阻塞子进程
+                    try:
+                        os.kill(target_pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+                        kill_detail = f"{kill_detail} -> SIGKILL"
+                    except ProcessLookupError:
+                        gone = True
+                        break
+                    except Exception:
+                        pass
                 time.sleep(0.5)
             if not gone:
                 # 进程仍存活：不谎报 stopped，保留 running 并返回失败

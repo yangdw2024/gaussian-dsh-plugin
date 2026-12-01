@@ -119,7 +119,7 @@ def spawn_subprocess(
 def kill_process_tree(pid: int) -> None:
     """终止进程树（包括所有子进程）。
 
-    Windows 用 taskkill /F /T /PID，其他平台用 os.kill。
+    Windows 用 taskkill /F /T /PID，POSIX 先用 psutil 杀子进程再用 SIGTERM/SIGKILL。
     禁止传入 <=0 的 PID，防止 POSIX 误杀进程组。
     """
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
@@ -133,22 +133,33 @@ def kill_process_tree(pid: int) -> None:
                 timeout=10,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
-        except Exception:
-            try:
-                os.kill(pid, 9)
-            except Exception:
-                pass
-    else:
-        try:
-            os.kill(pid, 9)
+            return
         except Exception:
             pass
+    else:
+        try:
+            import psutil
+            parent = psutil.Process(pid)
+            children = parent.children(recursive=True)
+            for child in children:
+                try:
+                    child.kill()
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    try:
+        os.kill(pid, 9)
+    except Exception:
+        pass
 
 
 def pid_alive(pid: int) -> bool:
-    """检查进程是否存活（Windows / POSIX 通用）。
+    """检查进程是否存活（Windows / POSIX 通用，过滤 POSIX 僵尸进程）。
 
     Windows 下 os.kill(pid, 0) 语义不可靠，用 tasklist 精确查询 PID。
+    POSIX 下 os.kill(pid, 0) 会对已退出待回收的僵尸进程 (Z) 返回存活，
+    因此进一步检查 psutil.STATUS_ZOMBIE 与 /proc/<pid>/stat。
     """
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
@@ -168,9 +179,25 @@ def pid_alive(pid: int) -> bool:
             return False
     try:
         os.kill(pid, 0)
-        return True
     except OSError:
         return False
+    try:
+        import psutil
+        proc = psutil.Process(pid)
+        if not proc.is_running() or proc.status() == psutil.STATUS_ZOMBIE:
+            return False
+    except Exception:
+        pass
+    stat_path = Path(f"/proc/{pid}/stat")
+    try:
+        if stat_path.is_file():
+            raw = stat_path.read_text(encoding="ascii", errors="ignore")
+            rparen = raw.rfind(")")
+            if rparen != -1 and raw[rparen + 2 : rparen + 3] in ("Z", "X", "x"):
+                return False
+    except Exception:
+        pass
+    return True
 
 
 def pid_create_time(pid: int) -> Optional[float]:

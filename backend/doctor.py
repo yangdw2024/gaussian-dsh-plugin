@@ -29,7 +29,7 @@ if not __package__:
 
 from .audit_log import get_audit_log_path, read_audit_entries
 from .config import SERVICE_VERSION, settings
-from .encoding_utils import decode_bytes_smart, inspect_path_compatibility
+from .encoding_utils import decode_bytes_smart, ensure_utf8_stdio, inspect_path_compatibility
 from .execution_policy import is_real_execution_authorized
 from .postprocess.multiwfn import probe_version as probe_multiwfn_version
 from .security import get_allowed_cache_roots, get_allowed_read_roots, get_allowed_write_roots
@@ -609,6 +609,7 @@ def format_doctor_text(report: Dict[str, Any]) -> str:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Diagnose Gaussian, Multiwfn, VMD, encoding, path, and security readiness.")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Print JSON diagnostic report")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero on WARN as well as FAIL")

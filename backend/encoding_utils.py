@@ -7,8 +7,20 @@ for spaces, non-ASCII characters, and Windows MAX_PATH hazards.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+
+def ensure_utf8_stdio() -> None:
+    """Force stdout/stderr to UTF-8 (with safe replacement) so CLI JSON never hits cp1252 encode errors."""
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
 
 _ENCODINGS_PRIORITY: Tuple[str, ...] = ("utf-8-sig", "utf-8", "gb18030", "cp1252")
 

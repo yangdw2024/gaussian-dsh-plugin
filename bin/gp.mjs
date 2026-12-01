@@ -33,10 +33,17 @@ function resolvePython() {
   return process.platform === "win32" ? "python" : "python3";
 }
 
+const childEnv = {
+  ...process.env,
+  PYTHONIOENCODING: "utf-8",
+  PYTHONUTF8: "1",
+};
+
 function runPythonModule(modName, args) {
   const py = resolvePython();
   const res = spawnSync(py, ["-m", modName, ...args], {
     cwd: repoRoot,
+    env: childEnv,
     stdio: "inherit",
     shell: false,
   });
@@ -52,6 +59,7 @@ function runPythonScript(relPath, args) {
   }
   const res = spawnSync(py, [scriptPath, ...args], {
     cwd: repoRoot,
+    env: childEnv,
     stdio: "inherit",
     shell: false,
   });
