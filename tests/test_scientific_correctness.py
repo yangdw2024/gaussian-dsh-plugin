@@ -26,8 +26,12 @@ from backend.mcp_server import parse_gaussian_output
 from backend.smiles.models import Smiles3DRequest
 from backend.smiles.rdkit_builder import smiles_to_3d
 
+import os
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-_bench_env = os.environ.get("GAUSSIAN_REAL_BENCHMARK_DIR", "").strip()
+_bench_env = (
+    os.environ.get("GAUSSIAN_REAL_BENCHMARK_DIR", "").strip()
+    or os.environ.get("GAUSSIAN_REAL_GJF_DIR", "").strip()
+)
 REAL_GJF_DIR = Path(_bench_env) if _bench_env else settings.work_dir
 
 
@@ -113,10 +117,10 @@ class TestScientificCorrectness(unittest.TestCase):
         self.assertEqual(mol3d.spin_inference, "closed_shell_singlet")
         self.assertEqual(len(mol3d.atoms), 12)  # 6 C + 6 H
 
-        # 3.2 Real G16 Log Verification from Disk
-        real_log = REAL_GJF_DIR / "c1ccccc1_opt_B3LYP_631Gdp_67f4b8f183fa.log"
-        if not real_log.exists():
-            self.skipTest(f"Real benchmark log {real_log} not present on this machine.")
+        # 3.2 Real G16 Log Verification from Disk (optional, set GAUSSIAN_REAL_GJF_DIR)
+        real_log = (REAL_GJF_DIR / "c1ccccc1_opt_B3LYP_631Gdp_67f4b8f183fa.log") if REAL_GJF_DIR else None
+        if not real_log or not real_log.exists():
+            self.skipTest("Optional real G16 benchmark log not configured (set GAUSSIAN_REAL_GJF_DIR).")
 
         parsed = parse_gaussian_output(file_path=str(real_log))
         self.assertTrue(parsed["normal_termination"])

@@ -123,6 +123,7 @@ python scripts/package_agensi_skills.py
 | `FORMCHK_EXE` | 随 `GAUSSIAN_EXE` 同目录或 `PATH` 探测 | Gaussian `formchk` 路径 |
 | `MULTIWFN_EXE` | 自动从 `PATH` / `Multiwfnpath` 探测 | Multiwfn 3.8 可选后处理路径（Linux 优先 `Multiwfn_noGUI`） |
 | `VMD_EXE` | 自动从 `PATH` 探测 | VMD 可选渲染路径 |
+| `SOBKO_PROJECT_DIR` | 未设置（可选关闭） | 可选本地 Sobko 知识库目录，设置后自动注册 `sobko_*` 工具 |
 | `GAUSSIAN_WORK_DIR` | `~/.gaussian-dsh/gjf` *(可用环境变量覆盖)* | 科研输入 / 输出 / `.chk` 受控读写目录（建议纯英文无空格） |
 | `GAUSSIAN_DATA_DIR` | `~/.gaussian-dsh` | 任务状态、跨进程锁、授权目录及审计日志根目录 |
 | `GAUSSIAN_DEFAULT_MEM` | `12GB` | 默认内存预算 |

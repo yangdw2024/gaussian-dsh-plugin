@@ -18,7 +18,7 @@ def _env_bool(name: str, default: bool) -> bool:
     return val.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _env_path(name: str, default: Optional[str]) -> Optional[Path]:
+def _env_path(name: str, default: Optional[str] = None) -> Optional[Path]:
     val = os.environ.get(name)
     if val is None or val.strip() == "":
         return Path(default) if default else None
@@ -212,10 +212,11 @@ class Settings:
     # BSE 基组库 API
     bse_api_base: str = os.environ.get("BSE_API_BASE", "https://www.basissetexchange.org/api")
 
-    # ===== Multiwfn / VMD 后处理配置 =====
+    # ===== Multiwfn / VMD 后处理配置（环境变量 > PATH > 标准目录探测） =====
     multiwfn_exe: Optional[Path] = _discover_multiwfn_exe()
     vmd_exe: Optional[Path] = _discover_vmd_exe()
-    # OpenBabel：优先内置/环境变量/PATH 自动探测
+    # OpenBabel：用于从 mol/sdf/cdxml/xyz 等文件识别结构并转 SMILES（自动判键）。
+    # 优先用插件内嵌 thirdparty/openbabel（便携），找不到再回退环境变量或 PATH。
     obabel_exe: Optional[Path] = None
     multiwfn_threads: int = int(os.environ.get("MULTIWFN_THREADS", "2"))
     postprocess_max_grid_points: int = int(
@@ -229,7 +230,8 @@ class Settings:
     # ===== Managed 模式 token（DSH 插件 spawn 时注入） =====
     managed_token: Optional[str] = os.environ.get("GAUSSIAN_MANAGED_TOKEN")
 
-    # ===== 大体系预检 =====
+    # ===== M6 加固：大体系预检 =====
+    # 原子数硬上限（超过直接拒绝，避免单机内存溢出）
     max_atoms: int = int(os.environ.get("GAUSSIAN_MAX_ATOMS", "300"))
 
     # ===== Artifact GC（天） =====
@@ -250,7 +252,7 @@ class Settings:
         self._resolve_obabel()
 
     def _resolve_obabel(self) -> None:
-        """定位 obabel 可执行文件：内嵌运行时 > 环境变量 > 系统 PATH。"""
+        """定位 obabel 可执行文件：内嵌运行时 > 环境变量 OBABEL_EXE > 系统 PATH。"""
         exe_name = "obabel.exe" if os.name == "nt" else "obabel"
         candidates: list[Path] = []
         if getattr(sys, "frozen", False):
@@ -268,10 +270,10 @@ class Settings:
         if which_obabel:
             candidates.append(which_obabel)
         for c in candidates:
-            if c.exists():
+            if c.is_file():
                 self.obabel_exe = c
                 return
-        self.obabel_exe = candidates[-1] if candidates else Path(exe_name)
+        self.obabel_exe = None
 
 
 settings = Settings()

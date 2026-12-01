@@ -104,7 +104,15 @@ class TestScientificPhase3(unittest.TestCase):
         self.assertAlmostEqual(d["homo_lumo_gap_ev"], round(1.0 * HARTREE_TO_EV, 6), places=6)
 
         fchk_env = os.environ.get("GAUSSIAN_TEST_SAMPLE_FCHK", "").strip()
-        fchk_sample = Path(fchk_env) if fchk_env else (settings.multiwfn_exe.parent / "examples" / "CH3Cl.fchk" if settings.multiwfn_exe else None)
+        examples_dir = os.environ.get("MULTIWFN_EXAMPLES_DIR", "").strip()
+        if fchk_env:
+            fchk_sample = Path(fchk_env)
+        elif examples_dir:
+            fchk_sample = Path(examples_dir) / "CH3Cl.fchk"
+        elif settings.multiwfn_exe:
+            fchk_sample = settings.multiwfn_exe.parent / "examples" / "CH3Cl.fchk"
+        else:
+            fchk_sample = None
         if fchk_sample and fchk_sample.exists():
             info = read_fchk_orbital_info(fchk_sample)
             self.assertIsNotNone(info.gap)
