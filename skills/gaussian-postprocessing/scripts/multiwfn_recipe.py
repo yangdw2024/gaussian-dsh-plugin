@@ -110,6 +110,13 @@ quit
 
 
 def main() -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        _reconf = getattr(_stream, "reconfigure", None)
+        if callable(_reconf):
+            try:
+                _reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     parser = argparse.ArgumentParser(description="Multiwfn 3.8 + VMD workflow generator & grid budget checker")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

@@ -18,6 +18,7 @@ import unittest
 from pathlib import Path
 
 import psutil
+from backend.process_utils import pid_alive
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -328,7 +329,9 @@ class TestCrossProcessScheduling(unittest.TestCase):
             self.assertTrue(stop_b["stop_ok"])
             self.assertEqual(stop_b["stop_status"], "stopped")
             self.assertTrue(stop_b["lease_cleared"])
-            self.assertFalse(psutil.pid_exists(mock_pid))
+            # Wait/zombie check: on POSIX child remains in zombie table until launcher reaps;
+            # pid_alive() accurately treats zombie state ('Z') as terminated.
+            self.assertFalse(pid_alive(mock_pid))
 
             check_flag.write_text("go", encoding="utf-8")
             second_line = proc_a.stdout.readline().strip()

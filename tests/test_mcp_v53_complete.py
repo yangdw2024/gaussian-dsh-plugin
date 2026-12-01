@@ -329,6 +329,7 @@ class TestOptionalSobkoGracefulDegradation(unittest.TestCase):
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
+            bufsize=1,
             env=env,
         )
         try:
@@ -344,14 +345,47 @@ class TestOptionalSobkoGracefulDegradation(unittest.TestCase):
             }
             notify = {"jsonrpc": "2.0", "method": "notifications/initialized"}
             list_req = {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
-            payload = "\n".join([json.dumps(init_req), json.dumps(notify), json.dumps(list_req)]) + "\n"
-            stdout, stderr = proc.communicate(payload, timeout=15)
-            responses = [json.loads(line) for line in stdout.splitlines() if line.strip()]
-            list_resp = next(r for r in responses if r.get("id") == 2)
+
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write(json.dumps(init_req) + "\n")
+            proc.stdin.flush()
+
+            init_line = proc.stdout.readline()
+            if not init_line:
+                raise RuntimeError(f"MCP exited before initialize response: {proc.stderr.read() if proc.stderr else ''}")
+
+            proc.stdin.write(json.dumps(notify) + "\n" + json.dumps(list_req) + "\n")
+            proc.stdin.flush()
+
+            list_resp = None
+            for _ in range(10):
+                line = proc.stdout.readline()
+                if not line:
+                    break
+                if not line.strip():
+                    continue
+                msg = json.loads(line)
+                if msg.get("id") == 2:
+                    list_resp = msg
+                    break
+            if list_resp is None:
+                raise AssertionError(
+                    f"Missing tools/list response (id=2). stderr={proc.stderr.read() if proc.stderr else ''}"
+                )
             return [t["name"] for t in list_resp["result"]["tools"]]
         finally:
             if proc.poll() is None:
-                proc.kill()
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except Exception:
+                        pass
 
     def test_mcp_starts_cleanly_without_sobko(self):
         with tempfile.TemporaryDirectory(prefix="no_sobko_") as td:

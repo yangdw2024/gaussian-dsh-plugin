@@ -2,6 +2,7 @@
 """Run and verify all 3 end-to-end scientific workflow examples offline."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,10 +16,18 @@ CASES = (
 
 
 def main() -> int:
+    for _s in (sys.stdout, sys.stderr):
+        _reconf = getattr(_s, "reconfigure", None)
+        if callable(_reconf):
+            try:
+                _reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+    child_env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
     for rel in CASES:
         script = WORKFLOWS_DIR / rel
         print(f"=== Running {rel} ===", flush=True)
-        res = subprocess.run([sys.executable, str(script)], cwd=str(WORKFLOWS_DIR.parent.parent), check=True)
+        res = subprocess.run([sys.executable, str(script)], cwd=str(WORKFLOWS_DIR.parent.parent), env=child_env, check=True)
         if res.returncode != 0:
             return res.returncode
     print("=== All 3 scientific workflow cases verified ===", flush=True)

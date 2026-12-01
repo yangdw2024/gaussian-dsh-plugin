@@ -256,6 +256,13 @@ def validate_gjf(text: str) -> Dict[str, Any]:
 
 
 def main() -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        _reconf = getattr(_stream, "reconfigure", None)
+        if callable(_reconf):
+            try:
+                _reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     parser = argparse.ArgumentParser(description="Standalone Gaussian 16 .gjf generator and validator")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

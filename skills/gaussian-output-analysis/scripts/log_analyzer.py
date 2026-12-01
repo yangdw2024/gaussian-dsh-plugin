@@ -170,6 +170,13 @@ def analyze_log(text: str, filename: str = "output.log") -> Dict[str, Any]:
 
 
 def main() -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        _reconf = getattr(_stream, "reconfigure", None)
+        if callable(_reconf):
+            try:
+                _reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     parser = argparse.ArgumentParser(description="Standalone Gaussian .log/.out scientific parser & error advisor")
     parser.add_argument("log_file", help="Path to Gaussian .log or .out file")
     parser.add_argument("--format", choices=("json", "markdown"), default="json")

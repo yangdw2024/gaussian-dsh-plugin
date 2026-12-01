@@ -7,8 +7,18 @@ in every Markdown viewer, terminal, and GitHub page.
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+
+for _stream in (sys.stdout, sys.stderr):
+    _reconf = getattr(_stream, "reconfigure", None)
+    if callable(_reconf):
+        try:
+            _reconf(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
 
 
 def save_svg_and_png(svg_text: str, svg_path: Path, png_path: Path, draw_png_fn=None) -> Dict[str, str]:
