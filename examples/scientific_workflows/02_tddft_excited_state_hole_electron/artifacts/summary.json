@@ -11,11 +11,11 @@
     "homo_lumo_gap (Hartree) 与 homo_lumo_gap_ev (eV) 为基态单电子 KS/HF 轨道能隙，不等同于 TD-DFT 光学带隙/激发能。"
   ],
   "multiwfn_scripts": [
-    "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\multiwfn_hole_electron.txt",
-    "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\multiwfn_homo_lumo_cubes.txt"
+    "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\multiwfn_hole_electron.txt",
+    "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\multiwfn_homo_lumo_cubes.txt"
   ],
   "visualizations": {
-    "svg": "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\uv_vis_spectrum.svg",
-    "png": "E:\\YDW\\ChemDatas\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\uv_vis_spectrum.png"
+    "svg": "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\uv_vis_spectrum.svg",
+    "png": "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\02_tddft_excited_state_hole_electron\\artifacts\\uv_vis_spectrum.png"
   }
 }

@@ -17,7 +17,45 @@ import { createHash } from "node:crypto";
 // ============ 后端 HTTP 客户端 ============
 
 const SERVICE_NAME = "gaussian-dsh-backend";
-const SERVICE_VERSION = "0.3.0";
+const SERVICE_VERSION = "0.4.0";
+
+function resolvePackageRoot() {
+  try {
+    const here = fileURLToPath(new URL(".", import.meta.url));
+    if (existsSync(join(here, "backend", "app.py"))) return here;
+    const parent = resolvePath(here, "..");
+    if (existsSync(join(parent, "backend", "app.py"))) return parent;
+    return parent;
+  } catch {
+    return process.cwd();
+  }
+}
+
+function findPythonExecutable() {
+  const explicit = process.env.GAUSSIAN_PYTHON_EXE || process.env.GAUSSIAN_PYTHON;
+  if (explicit && existsSync(explicit)) return explicit;
+
+  const isWin = process.platform === "win32";
+  const envRoots = [process.env.VIRTUAL_ENV, process.env.CONDA_PREFIX].filter(Boolean);
+  for (const root of envRoots) {
+    const cands = isWin
+      ? [join(root, "Scripts", "python.exe"), join(root, "python.exe")]
+      : [join(root, "bin", "python3"), join(root, "bin", "python")];
+    for (const c of cands) {
+      if (existsSync(c)) return c;
+    }
+  }
+
+  const names = isWin ? ["python.exe", "python3.exe"] : ["python3", "python"];
+  const pathDirs = (process.env.PATH || "").split(isWin ? ";" : ":").filter(Boolean);
+  for (const dir of pathDirs) {
+    for (const name of names) {
+      const cand = join(dir, name);
+      if (existsSync(cand)) return cand;
+    }
+  }
+  return null;
+}
 
 /**
  * R15: 包内 runtime 自定位 exe（对齐 aifs 官方架构）。
@@ -62,12 +100,13 @@ class GaussianClient {
    * @param {string|((signal?: AbortSignal) => Promise<string>|string)} baseUrlResolver
    *        固定 URL，或异步解析器（managed 模式等后端就绪后返回 baseUrl）
    */
-  constructor(baseUrlResolver, timeoutMs = 30000, maxResponseBytes = 1048576) {
+  constructor(baseUrlResolver, timeoutMs = 30000, maxResponseBytes = 1048576, tokenResolver = null) {
     this.resolveBaseUrl = typeof baseUrlResolver === "function"
       ? baseUrlResolver
       : async () => String(baseUrlResolver ?? "http://127.0.0.1:8765");
     this.timeoutMs = timeoutMs;
     this.maxResponseBytes = maxResponseBytes;
+    this.resolveToken = typeof tokenResolver === "function" ? tokenResolver : () => null;
   }
 
   async workflow(method, path, body, signal) {
@@ -78,9 +117,12 @@ class GaussianClient {
     if (signal) signal.addEventListener("abort", () => controller.abort());
 
     try {
+      const headers = { "Content-Type": "application/json" };
+      const token = await this.resolveToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
       const init = {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers,
         signal: controller.signal,
       };
       if (body !== undefined && body !== null) {
@@ -164,8 +206,17 @@ class BackendManager {
     }
     throw new Error(
       `Gaussian 后端不可用（${this.state}）：${this.error || "后端未启动"}。` +
-      `managed 模式请确认 runtimes 目录含 gaussian-backend.exe；` +
-      `或用 external 模式配合 start_backend.bat 手动启动。`
+      `managed 模式将优先使用 GAUSSIAN_BACKEND_EXE 或本地 Python 3.10+ (` +
+      `python -m backend.app)；也可使用 external 模式手动启动后端。`
+    );
+  }
+
+  getAuthToken() {
+    return (
+      this.managedToken ||
+      process.env.GAUSSIAN_MANAGED_TOKEN ||
+      process.env.GAUSSIAN_ADMIN_TOKEN ||
+      null
     );
   }
 
@@ -176,7 +227,11 @@ class BackendManager {
    */
   async _fetchStatus(baseUrl) {
     try {
+      const headers = {};
+      const token = this.getAuthToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
       const resp = await fetch(`${baseUrl.replace(/\/$/, "")}/v1/status`, {
+        headers,
         signal: AbortSignal.timeout(3000),
       });
       if (!resp.ok) return null;
@@ -239,10 +294,13 @@ class BackendManager {
       this.error = "DSH 未提供 subprocess 服务，无法 managed spawn";
       return;
     }
+    const pkgRoot = resolvePackageRoot();
     const exe = this._resolveExecutable();
-    if (!exe) {
+    const pyExe = exe ? null : findPythonExecutable();
+    const hasPythonBackend = Boolean(pyExe && existsSync(join(pkgRoot, "backend", "app.py")));
+    if (!exe && !hasPythonBackend) {
       this.state = "failed";
-      this.error = "未找到 gaussian-backend.exe（runtimes/win32-x64/b/ 或 runtime.json executable 路径）";
+      this.error = "未找到 GAUSSIAN_BACKEND_EXE 或可用的 Python 3.10+ (backend.app)；请安装 Python 后端依赖或使用 external 模式";
       return;
     }
     let handle;
@@ -251,13 +309,22 @@ class BackendManager {
       this.managedToken = this._randomToken();
       // B4: cwd 是 DSH SpawnSpec 的必需字符串字段，必须始终给一个真实存在的绝对目录，
       // 拿不到候选时兜底系统临时目录，绝不能省略或传 undefined。
-      const cwd = this._resolveCwd();
+      const cwd = exe ? this._resolveCwd() : pkgRoot;
+      const argv = exe ? [exe] : [pyExe, "-m", "backend.app"];
+      const env = {
+        GAUSSIAN_MANAGED_TOKEN: this.managedToken,
+        GAUSSIAN_BACKEND_PORT: String(this._port()),
+      };
+      if (this.config.dataDir) env.GAUSSIAN_DATA_DIR = String(this.config.dataDir);
+      if (this.config.sobkoProjectDir) env.SOBKO_PROJECT_DIR = String(this.config.sobkoProjectDir);
+      if (!exe) {
+        env.PYTHONPATH = pkgRoot;
+        env.PYTHONIOENCODING = "utf-8";
+        env.PYTHONUTF8 = "1";
+      }
       const spawnSpec = {
-        argv: [exe],
-        env: {
-          GAUSSIAN_MANAGED_TOKEN: this.managedToken,
-          GAUSSIAN_BACKEND_PORT: String(this._port()),
-        },
+        argv,
+        env,
         // N1/M12: DSH SubprocessOutputMode 只支持 pipe/inherit/有界 collect，不支持 "ignore"。
         // 我们用 health 轮询判定就绪，不读 ready record；stdout/stderr 用 inherit 直接挂到
         // 宿主输出（由 DSH 自身消费），避免未消费管道缓冲满反堵后端日志，也满足枚举契约。
@@ -520,14 +587,22 @@ function defineTool(options) {
 
 // ============ 系统提示 ============
 
-const GAUSSIAN_GUIDANCE = `## Gaussian 计算助手（gaussian-dsh 插件）
+function buildGuidance(sobkoConfigured) {
+  const sobkoBullet = sobkoConfigured
+    ? "\n- 方法/基组推荐前用 sobko_search 查思想家公社/Multiwfn 知识库证据"
+    : "";
+  const sobkoTools = sobkoConfigured ? "\nsobko_search, sobko_fetch, " : "\n";
+  const diagnoseNote = sobkoConfigured
+    ? "诊断，结合内置错误库和 Sobko 解决方案"
+    : "诊断，结合内置错误库";
+  return `## Gaussian 计算助手（gaussian-dsh 插件）
 
-本插件辅助 Gaussian 16 计算，后端默认运行在本机 http://127.0.0.1:8765（具体端口与路径可通过环境变量覆盖）。
+本插件辅助 Gaussian 16 计算，后端默认运行在本机 http://127.0.0.1:8765（具体端口与路径可通过环境变量或插件配置覆盖）。
 
 ### 工作流
 1. **环境检查**：首次操作先调用 \`gaussian_status\`，获取当前机器实际的 \`work_dir\`、\`data_dir\`、\`gaussian_exe\`、\`default_mem\` 与 \`default_nproc\`。
 2. **生成输入**：用 \`generate_gaussian_input\` 或 \`generate_gaussian_input_from_smiles\` 生成 \`.gjf\`（自动写入受控 \`work_dir\`）。
-3. **提交任务**：用 \`submit_gaussian_job\` 提交（与调度器共享跨进程串行锁，禁止并行重计算）。
+3. **提交任务**：先用 \`submit_gaussian_job(dry_run=true)\` 预检，或直接调用 \`submit_gaussian_job\` 触发预检与宿主人工审批闭环后提交（与调度器共享跨进程串行锁，禁止并行重计算）。
 4. **监控状态**：用 \`get_gaussian_job\` 查看进度（当前优化步、最新能量、log 尾部）。
 5. **解析结果**：任务完成后用 \`parse_gaussian_output\` 提取能量、HOMO-LUMO、偶极矩、收敛状态等。
 
@@ -538,23 +613,29 @@ const GAUSSIAN_GUIDANCE = `## Gaussian 计算助手（gaussian-dsh 插件）
 
 ### 重要提醒
 - 大体系（>100原子）不要用 opt=calcfc，会内存爆炸
-- 纯 opt 无 freq 不能确认是极小点，需补 freq 验证虚频
-- 方法/基组推荐前用 sobko_search 查思想家公社/Multiwfn 知识库证据
+- 纯 opt 无 freq 不能确认是极小点，需补 freq 验证虚频${sobkoBullet}
 - 基组用 get_basis_set 从 BSE 官方库获取（支持 Gaussian94 格式）
-- 报错用 diagnose_gaussian_error 诊断，结合内置错误库和 Sobko 解决方案
+- 报错用 diagnose_gaussian_error ${diagnoseNote}
 
 ### 工具列表
 gaussian_status, generate_gaussian_input, generate_gaussian_input_from_smiles,
 parse_gaussian_output, submit_gaussian_job, get_gaussian_job, list_gaussian_jobs,
-stop_gaussian_job, search_basis_sets, get_basis_set, search_gaussian_keywords,
-sobko_search, sobko_fetch, diagnose_gaussian_error,
+stop_gaussian_job, search_basis_sets, get_basis_set, search_gaussian_keywords,${sobkoTools}diagnose_gaussian_error,
 postprocess_capabilities, create_postprocess_task, get_postprocess_task, list_postprocess_tasks,
 extract_structure_from_file
 `;
+}
 
 // ============ 工具定义 ============
 
-function buildTools(client) {
+function isApprovalGranted(res) {
+  if (res === true) return true;
+  const d = typeof res === "string" ? res : res?.decision;
+  return d === "allowed-once" || d === "allowed-always" || d === "allow" || d === "approved";
+}
+
+function buildTools(client, opts = {}) {
+  const { ctx = null, manager = null, sobkoConfigured = false } = opts;
   const tools = [];
 
   // 1. 服务状态
@@ -596,15 +677,111 @@ function buildTools(client) {
     execute: (args, exec) => client.post("/v1/gaussian-outputs/parse", args, exec.signal),
   }));
 
-  // 4. 提交任务
+  // 4. 提交任务（支持 dry_run 预检 / mock_mode / 宿主审批闭环 + 三层执行授权）
   tools.push(defineTool({
     name: "submit_gaussian_job",
-    description: "提交 Gaussian 计算任务（跨进程串行锁 + 三层执行授权边界）。传入 gjf_content，支持 dry_run 预检、mock_mode 模拟验证；真实 g16.exe 计算须具备完整性令牌、人工审批令牌且宿主开启 GAUSSIAN_ALLOW_REAL_EXECUTION=true。提交前用 generate_gaussian_input 生成内容。",
+    description: "提交 Gaussian 计算任务（跨进程串行锁 + 三层执行授权边界）。传入 gjf_content，支持 dry_run 预检、mock_mode 模拟验证；真实计算支持自动预检并请求 DSH 人工审批闭环，或传入预检获得的 integrity_token / preflight_id / human_approval_token。",
     parameters: {
       job_name: { type: "string", description: "任务名", default: "gaussian_job" },
       gjf_content: { type: "string", description: "完整的 .gjf 文件内容（来自 generate_gaussian_input 的 content 字段）", required: true },
+      mem: { type: "string", description: "显式申请内存上限（如 12GB），须与审批参数一致" },
+      nproc: { type: "integer", description: "显式申请 CPU 核数（如 8），须与审批参数一致" },
+      dry_run: { type: "boolean", description: "仅运行无副作用预检并签发 preflight_id 与 integrity_token", default: false },
+      mock_mode: { type: "boolean", description: "是否运行无 g16.exe 的模拟执行路径", default: false },
+      fail_scf: { type: "boolean", description: "mock_mode 下模拟 SCF 收敛失败（仅测试用）", default: false },
+      mock_duration: { type: "number", description: "mock_mode 模拟耗时（秒）", default: 0.5 },
+      preflight_id: { type: "string", description: "预检阶段返回的 preflight_id" },
+      integrity_token: { type: "string", description: "第一层文件完整性令牌（来自 preflight）" },
+      human_approval_token: { type: "string", description: "第二层单次人工授权令牌（来自 gp approve 或 /v1/admin/jobs/approve）" },
     },
-    execute: (args, exec) => client.post("/v1/jobs", args, exec.signal),
+    execute: async (args, exec) => {
+      if (args.dry_run === true || args.mock_mode === true || args.human_approval_token) {
+        return client.post("/v1/jobs", args, exec.signal);
+      }
+
+      // Closed-loop DSH flow: preflight -> host approval -> /v1/admin/jobs/approve -> submit
+      let pre = null;
+      if (args.preflight_id && args.integrity_token) {
+        pre = {
+          preflight_id: args.preflight_id,
+          integrity_token: args.integrity_token,
+          input_file: null,
+        };
+      } else {
+        const dryResp = await client.post("/v1/jobs", { ...args, dry_run: true }, exec.signal);
+        if (!dryResp?.ok || !dryResp?.preflight?.preflight_passed) {
+          return { ok: false, stage: "preflight", ...dryResp };
+        }
+        pre = dryResp.preflight;
+      }
+
+      const approvalSvc = ctx?.get?.("approval");
+      if (typeof approvalSvc?.request !== "function") {
+        return {
+          ok: false,
+          rejected_layer: "human_authorization",
+          error: "DSH approval service unavailable and no human_approval_token provided; pass dry_run=true or approve via `gp approve`.",
+          preflight: pre,
+        };
+      }
+
+      const decision = await approvalSvc.request({
+        toolName: "submit_gaussian_job",
+        reason: `Execute real Gaussian 16 job '${args.job_name || "gaussian_job"}' (${args.mem || "default mem"}, nproc=${args.nproc ?? "default"})`,
+        args: {
+          job_name: args.job_name || "gaussian_job",
+          mem: args.mem ?? null,
+          nproc: args.nproc ?? null,
+          preflight_id: pre.preflight_id,
+          sha256: pre.input_file?.sha256 ?? null,
+        },
+      });
+      if (!isApprovalGranted(decision)) {
+        return {
+          ok: false,
+          rejected_layer: "human_authorization",
+          error: "Human operator denied Gaussian calculation approval.",
+          preflight: pre,
+        };
+      }
+
+      const adminToken = manager?.getAuthToken?.() || process.env.GAUSSIAN_MANAGED_TOKEN || process.env.GAUSSIAN_ADMIN_TOKEN || null;
+      if (!adminToken || !pre.input_file?.path) {
+        return {
+          ok: false,
+          rejected_layer: "human_authorization",
+          error: "Host approval requires managed/admin Bearer token and preflight input_file path; approve via `gp approve`.",
+          preflight: pre,
+        };
+      }
+
+      const approved = await client.post(
+        "/v1/admin/jobs/approve",
+        {
+          gjf_path: pre.input_file.path,
+          preflight_id: pre.preflight_id,
+          expected_sha256: pre.input_file.sha256,
+          job_name: args.job_name || "gaussian_job",
+          mem: args.mem ?? null,
+          nproc: args.nproc ?? null,
+          approved_by: "dsh-host-approval",
+          save_receipt: false,
+        },
+        exec.signal,
+      );
+
+      return client.post(
+        "/v1/jobs",
+        {
+          ...args,
+          preflight_id: pre.preflight_id,
+          integrity_token: pre.integrity_token,
+          human_approval_token: approved.human_approval_token,
+        },
+        exec.signal,
+      );
+    },
+    timeoutMs: 120000,
   }));
 
   // 5. 任务状态
@@ -671,36 +848,38 @@ function buildTools(client) {
     execute: (args, exec) => client.get(`/v1/keywords?query=${encodeURIComponent(args.query)}`, exec.signal),
   }));
 
-  // 11. Sobko 检索
-  tools.push(defineTool({
-    name: "sobko_search",
-    description: "检索 Sobko 计算化学知识库（思想家公社学术帖 577篇 + Multiwfn 用户手册 + OPV 有机太阳能电池论文 1108篇）。默认 BM25-only 轻量模式。返回可追溯证据片段（source_id、chunk_id、文本、权威等级）。用于方法选择、错误解决方案、Multiwfn 后处理等的文献证据支持。首次调用需加载索引（约 1-2 分钟）。",
-    parameters: {
-      query: { type: "string", description: "检索问题，如 'B3LYP 优化 收敛失败 解决'、'Multiwfn 静电势 分析'、'OSC 给体 泛函 选择'", required: true },
-      top_k: { type: "integer", description: "返回结果数", default: 8 },
-      software: { type: "array", description: "按软件过滤，如 ['Gaussian','Multiwfn','ORCA']", items: { type: "string" } },
-      authority_at_least: { type: "string", description: "最低权威等级：A（手册）或 B（帖子/论文）" },
-    },
-    execute: (args, exec) => client.post("/v1/sobko/search", args, exec.signal),
-    timeoutMs: 200000,
-  }));
+  if (sobkoConfigured) {
+    // 11. Sobko 检索（仅当配置了 SOBKO_PROJECT_DIR 时注册）
+    tools.push(defineTool({
+      name: "sobko_search",
+      description: "检索 Sobko 计算化学知识库（思想家公社学术帖 + Multiwfn 用户手册 + OPV 论文）。返回可追溯证据片段（source_id、chunk_id、文本、权威等级）。用于方法选择、错误解决方案、Multiwfn 后处理等的文献证据支持。",
+      parameters: {
+        query: { type: "string", description: "检索问题，如 'B3LYP 优化 收敛失败 解决'、'Multiwfn 静电势 分析'、'OSC 给体 泛函 选择'", required: true },
+        top_k: { type: "integer", description: "返回结果数", default: 8 },
+        software: { type: "array", description: "按软件过滤，如 ['Gaussian','Multiwfn','ORCA']", items: { type: "string" } },
+        authority_at_least: { type: "string", description: "最低权威等级：A（手册）或 B（帖子/论文）" },
+      },
+      execute: (args, exec) => client.post("/v1/sobko/search", args, exec.signal),
+      timeoutMs: 200000,
+    }));
 
-  // 12. Sobko 展开上下文
-  tools.push(defineTool({
-    name: "sobko_fetch",
-    description: "展开 Sobko 知识库中某个 source/chunk 的完整上下文（含相邻 chunk）。用于 sobko_search 返回片段后获取完整内容。",
-    parameters: {
-      chunk_id: { type: "string", description: "chunk ID（来自 sobko_search）" },
-      source_id: { type: "string", description: "source ID（来自 sobko_search）" },
-      expand_prev_next: { type: "integer", description: "展开前后各几个 chunk", default: 1 },
-    },
-    execute: (args, exec) => client.post("/v1/sobko/fetch", args, exec.signal),
-  }));
+    // 12. Sobko 展开上下文
+    tools.push(defineTool({
+      name: "sobko_fetch",
+      description: "展开 Sobko 知识库中某个 source/chunk 的完整上下文（含相邻 chunk）。用于 sobko_search 返回片段后获取完整内容。",
+      parameters: {
+        chunk_id: { type: "string", description: "chunk ID（来自 sobko_search）" },
+        source_id: { type: "string", description: "source ID（来自 sobko_search）" },
+        expand_prev_next: { type: "integer", description: "展开前后各几个 chunk", default: 1 },
+      },
+      execute: (args, exec) => client.post("/v1/sobko/fetch", args, exec.signal),
+    }));
+  }
 
   // 13. 错误诊断
   tools.push(defineTool({
     name: "diagnose_gaussian_error",
-    description: "诊断 Gaussian 计算错误：匹配内置错误库（SCF收敛失败、内存不足、优化失败、基组错误等）+ Sobko 知识库检索解决方案。传入错误文本（从 log 中提取的 Error termination 行或报错关键词）。返回诊断结果和文献证据。",
+    description: "诊断 Gaussian 计算错误：匹配内置错误库（SCF收敛失败、内存不足、优化失败、基组错误等）并在配置了 Sobko 时检索解决方案。传入错误文本（从 log 中提取的 Error termination 行或报错关键词）。",
     parameters: {
       error_text: { type: "string", description: "错误文本，如 'Convergence failure'、'Out-of-memory'、'Error termination in l101.exe'", required: true },
     },
@@ -785,16 +964,17 @@ function buildTools(client) {
 
 // ============ 注册工具 ============
 
-function registerTools(ctx, config, resolveBaseUrl) {
-  // resolveBaseUrl: async (signal) => baseUrl；managed 模式等后端就绪，external 模式直接返回
+function registerTools(ctx, config, resolveBaseUrl, manager = null) {
+  const sobkoConfigured = Boolean(config?.sobkoProjectDir || process.env.SOBKO_PROJECT_DIR);
   const client = new GaussianClient(
     resolveBaseUrl || (async () => config?.baseUrl || "http://127.0.0.1:8765"),
     config?.requestTimeoutMs ?? 30000,
     config?.maxResponseBytes ?? 1048576,
+    () => manager?.getAuthToken?.() || process.env.GAUSSIAN_MANAGED_TOKEN || process.env.GAUSSIAN_ADMIN_TOKEN || null,
   );
 
   const disposers = [];
-  for (const tool of buildTools(client)) {
+  for (const tool of buildTools(client, { ctx, manager, sobkoConfigured })) {
     disposers.push(ctx.tools.register(tool));
   }
 
@@ -802,7 +982,7 @@ function registerTools(ctx, config, resolveBaseUrl) {
   ctx.effect(() => ctx.systemPrompt.section({
     name: "gaussian:guidance",
     order: 85,
-    text: GAUSSIAN_GUIDANCE,
+    text: buildGuidance(sobkoConfigured),
   }));
 
   return () => { for (const d of disposers) d(); };
@@ -816,22 +996,24 @@ export const name = "gaussian-dsh";
 // 否则在 apply/effect 里访问 ctx.tools 会报 "cannot get property tools without inject"。
 export const inject = ["tools", "systemPrompt"];
 
-export function apply(ctx) {
+export function apply(ctx, userConfig = {}) {
+  const cfg = userConfig && typeof userConfig === "object" ? userConfig : {};
   const config = {
-    backendMode: process.env.GAUSSIAN_BACKEND_MODE ?? "managed",
-    baseUrl: process.env.GAUSSIAN_BACKEND_URL ?? "http://127.0.0.1:8765",
-    requestTimeoutMs: 30000,
-    maxResponseBytes: 1048576,
-    startupTimeoutMs: Number(process.env.GAUSSIAN_STARTUP_TIMEOUT_MS ?? 30000),
-    shutdownTimeoutMs: Number(process.env.GAUSSIAN_SHUTDOWN_TIMEOUT_MS ?? 5000),
-    backendExe: process.env.GAUSSIAN_BACKEND_EXE || null,
-    dataDir: process.env.GAUSSIAN_DATA_DIR || null,
+    backendMode: cfg.backendMode ?? process.env.GAUSSIAN_BACKEND_MODE ?? "managed",
+    baseUrl: cfg.baseUrl ?? process.env.GAUSSIAN_BACKEND_URL ?? "http://127.0.0.1:8765",
+    requestTimeoutMs: Number(cfg.requestTimeoutMs ?? 30000),
+    maxResponseBytes: Number(cfg.maxResponseBytes ?? 1048576),
+    startupTimeoutMs: Number(cfg.startupTimeoutMs ?? process.env.GAUSSIAN_STARTUP_TIMEOUT_MS ?? 30000),
+    shutdownTimeoutMs: Number(cfg.shutdownTimeoutMs ?? process.env.GAUSSIAN_SHUTDOWN_TIMEOUT_MS ?? 5000),
+    backendExe: cfg.backendExe || process.env.GAUSSIAN_BACKEND_EXE || null,
+    dataDir: cfg.dataDir || process.env.GAUSSIAN_DATA_DIR || null,
+    sobkoProjectDir: cfg.sobkoProjectDir || process.env.SOBKO_PROJECT_DIR || null,
   };
 
   const manager = new BackendManager(config);
 
   // 工具注册：每次调用时通过 manager 解析 baseUrl（managed 等就绪，external 直连）
-  ctx.effect(() => registerTools(ctx, config, (signal) => manager.getBaseUrl(signal)));
+  ctx.effect(() => registerTools(ctx, config, (signal) => manager.getBaseUrl(signal), manager));
 
   // managed 生命周期：external 模式直连不 spawn；
   // managed 模式注入 subprocess 能力启动后端，disposer 只关 owned 进程。

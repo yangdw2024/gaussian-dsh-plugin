@@ -17,7 +17,7 @@ def get_allowed_write_roots() -> List[Path]:
     """Return canonical list of directories where MCP tools are permitted to WRITE files.
 
     Strictly restricted to:
-    1. settings.work_dir (Gaussian computational working directory, e.g. E:\\YDW\\ChemDatas\\Gjf).
+    1. settings.work_dir (Gaussian computational working directory, e.g. ~/.gaussian-dsh/gjf).
     2. Custom write directory specified via GAUSSIAN_ALLOWED_WRITE_ROOTS (if explicitly set).
 
     PROJECT ROOT, USER HOME, SYSTEM PARTITIONS (C:\\), AND CONFIG DIRECTORIES ARE EXCLUDED.

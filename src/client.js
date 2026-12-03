@@ -50,6 +50,8 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
     reused: "复用外部后端",
     starting: "启动中",
     orphan: "退出未确认（保留托管）",
+    yes: "是",
+    no: "否",
   };
 
   var en = {
@@ -80,6 +82,8 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
     reused: "Reused external",
     starting: "Starting",
     orphan: "Orphan (kept managed)",
+    yes: "Yes",
+    no: "No",
   };
 
   var inject = ["slots", "locale"];
@@ -88,8 +92,8 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
     var namespace = "gaussian.status";
     var t = ctx.locale.bind(namespace);
     ctx.effect(() => ctx.locale.register(namespace, { zh: zh, en: en }));
-    ctx.effect(() => ctx.slots.inject("plugins.item", () => ctx.slots.register({
-      name: "plugins.item",
+    ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
+      name: "plugins.bundle.config",
       id: "gaussian",
       order: 75,
       label: () => t("title"),
@@ -147,7 +151,7 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
         rows.push([t("sobko_configured"), b.sobko && b.sobko.configured ? "✓" : "✗"]);
         rows.push([t("sobko_mode"), b.sobko && b.sobko.mode]);
         rows.push([t("sobko_running"), b.sobko && b.sobko.running ? "✓" : "✗"]);
-        rows.push([t("running_job"), b.running_job ? "是" : "否"]);
+        rows.push([t("running_job"), b.running_job ? t("yes") : t("no")]);
         if (b.sobko && b.sobko.start_error) rows.push([t("error"), b.sobko.start_error]);
       }
       if (status.error) rows.push([t("error"), status.error]);

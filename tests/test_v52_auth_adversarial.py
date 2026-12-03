@@ -293,13 +293,16 @@ class TestV52AuthAdversarial(unittest.TestCase):
             r_non_loopback = client.post("/v1/admin/jobs/approve", json=payload)
             self.assertEqual(r_non_loopback.status_code, 403)
 
-            # Restore managed token and check DSH POST /v1/jobs 3-layer parity under mocked g16
+            # Restore managed token and verify managed middleware enforces Bearer on all /v1/* (except /v1/health)
             settings.managed_token = "v52-host-admin-secret"
             os.environ["GAUSSIAN_ALLOW_REAL_EXECUTION"] = "true"
+            auth_headers = {"Authorization": "Bearer v52-host-admin-secret"}
+            self.assertEqual(client.get("/v1/health").status_code, 200)
+            self.assertEqual(client.post("/v1/jobs", json={"job_name": "h2_a", "gjf_content": H2_A}).status_code, 403)
 
             # Direct POST /v1/jobs without integrity_token -> blocked at Layer 1 (file_integrity)
             with mock.patch("subprocess.Popen") as popen_mock:
-                r1 = client.post("/v1/jobs", json={"job_name": "h2_a", "gjf_content": H2_A})
+                r1 = client.post("/v1/jobs", json={"job_name": "h2_a", "gjf_content": H2_A}, headers=auth_headers)
                 self.assertEqual(r1.status_code, 200)
                 b1 = r1.json()
                 self.assertFalse(b1.get("ok"))
@@ -310,6 +313,7 @@ class TestV52AuthAdversarial(unittest.TestCase):
                 r_dry = client.post(
                     "/v1/jobs",
                     json={"job_name": "h2_a", "gjf_content": H2_A, "mem": "2GB", "nproc": 2, "dry_run": True},
+                    headers=auth_headers,
                 )
                 self.assertTrue(r_dry.json()["ok"])
                 pre = r_dry.json()["preflight"]
@@ -324,6 +328,7 @@ class TestV52AuthAdversarial(unittest.TestCase):
                         "nproc": 2,
                         "integrity_token": pre["integrity_token"],
                     },
+                    headers=auth_headers,
                 )
                 self.assertFalse(r2.json().get("ok"))
                 self.assertEqual(r2.json().get("rejected_layer"), "human_authorization")
@@ -342,7 +347,7 @@ class TestV52AuthAdversarial(unittest.TestCase):
                         "nproc": 2,
                         "save_receipt": False,
                     },
-                    headers={"Authorization": "Bearer v52-host-admin-secret"},
+                    headers=auth_headers,
                 )
                 self.assertEqual(r_adm.status_code, 200)
                 human_tok = r_adm.json()["human_approval_token"]
@@ -357,6 +362,7 @@ class TestV52AuthAdversarial(unittest.TestCase):
                         "integrity_token": pre["integrity_token"],
                         "human_approval_token": human_tok,
                     },
+                    headers=auth_headers,
                 )
                 self.assertFalse(r3.json().get("ok"))
                 self.assertEqual(r3.json().get("rejected_layer"), "host_execution_gate")

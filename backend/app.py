@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import platform
@@ -15,7 +16,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from .audit_log import export_audit_report, read_audit_entries
@@ -30,6 +31,7 @@ from .keywords import diagnose_error_text, get_all_categories, get_category, sea
 from .memory_guard import memory_guard
 from .process_utils import kill_process_tree
 from .resource_scheduler import chem_scheduler, ResourceBusyError
+from .security import validate_safe_path
 from .postprocess.manager import postprocess_manager
 from .postprocess.models import PostprocessRequest
 from .smiles.models import (
@@ -56,16 +58,45 @@ STARTED_AT = time.time()
 # 避免 startup 异常路径上 AttributeError）。
 logger = logging.getLogger("gaussian-dsh-backend")
 
-# B6/N12: 本地回环后端，CORS 不用 "*"+credentials；精确 origin 含端口，
-# 因此用正则放行 localhost/127.0.0.1 的任意本机端口（DSH UI 可能在非 8765 端口），
-# 以及 DSH 的 app:// 内置来源；绝不放行公网来源。敏感操作由 _require_admin 双重校验。
+_CORS_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("GAUSSIAN_CORS_ORIGINS", "").split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|app://.*)$",
+    allow_origins=_CORS_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+def _active_managed_token() -> Optional[str]:
+    return (
+        os.environ.get("GAUSSIAN_MANAGED_TOKEN")
+        or settings.managed_token
+        or None
+    )
+
+
+def _bearer_matches(authorization: Optional[str], expected_token: str) -> bool:
+    if not authorization or not expected_token:
+        return False
+    expected = f"Bearer {expected_token}"
+    return hmac.compare_digest(authorization, expected)
+
+
+@app.middleware("http")
+async def _enforce_managed_bearer_token(request: Request, call_next):
+    """In managed mode (GAUSSIAN_MANAGED_TOKEN set), require Bearer auth on all /v1/* routes except /v1/health."""
+    path = request.url.path
+    if path.startswith("/v1/") and path != "/v1/health":
+        token = _active_managed_token()
+        if token and not _bearer_matches(request.headers.get("authorization"), token):
+            return JSONResponse(status_code=403, content={"detail": "无效的 managed token"})
+    return await call_next(request)
 
 
 @app.on_event("startup")
@@ -237,16 +268,28 @@ def status():
 _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "0:0:0:0:0:0:0:1"}
 
 
-def _require_admin(request: Request, authorization: Optional[str]) -> None:
+def _require_admin(
+    request: Request,
+    authorization: Optional[str],
+    *,
+    require_token: bool = False,
+) -> None:
     """B6: 管理端点统一鉴权。
 
-    - 配置了 GAUSSIAN_MANAGED_TOKEN：必须带匹配的 Bearer token；
-    - 未配置 token（external/手动启动）：仅放行本机回环来源，禁止匿名远程 shutdown。
+    - 配置了 GAUSSIAN_MANAGED_TOKEN / GAUSSIAN_ADMIN_TOKEN：必须带匹配的 Bearer token；
+    - 未配置 token：若 require_token=True（如 /v1/admin/jobs/approve），fail-closed 返回 403；
+      否则（如 shutdown/gc）仅放行本机回环来源。
     """
-    if settings.managed_token:
-        if not authorization or authorization != f"Bearer {settings.managed_token}":
+    token = _active_managed_token() or os.environ.get("GAUSSIAN_ADMIN_TOKEN") or None
+    if token:
+        if not _bearer_matches(authorization, token):
             raise HTTPException(status_code=403, detail="无效的 managed token")
         return
+    if require_token:
+        raise HTTPException(
+            status_code=403,
+            detail="管理员审批端点未配置 GAUSSIAN_MANAGED_TOKEN 或 GAUSSIAN_ADMIN_TOKEN，已拒绝匿名调用。",
+        )
     client_host = (request.client.host if request.client else "") or ""
     if client_host not in _LOOPBACK_HOSTS:
         raise HTTPException(
@@ -324,7 +367,7 @@ def admin_approve_gaussian_job(
 
     严格受 _require_admin 鉴权保护，仅供宿主 UI/管理员调用，绝不通过 MCP 暴露给 Agent。
     """
-    _require_admin(request, authorization)
+    _require_admin(request, authorization, require_token=True)
     from .execution_policy import authorize_calculation_as_human
 
     try:
@@ -522,15 +565,15 @@ def api_extract_structure(req: StructureExtractRequest):
 # ============ 输出解析 ============
 
 def _guard_http_read_path(raw_path: str) -> Path:
-    """Block approvals secrets, UNC SMB paths, null bytes, and Windows ADS on HTTP read routes."""
-    if "\0" in raw_path:
-        raise HTTPException(status_code=400, detail="非法路径：包含空字节")
-    if raw_path.startswith("\\\\") or raw_path.startswith("//"):
-        raise HTTPException(status_code=403, detail="禁止访问 UNC 或设备路径")
-    colon_check = raw_path[2:] if (len(raw_path) >= 2 and raw_path[1] == ":" and raw_path[0].isalpha()) else raw_path
-    if ":" in colon_check:
-        raise HTTPException(status_code=400, detail="非法路径：禁止访问 NTFS Alternate Data Stream")
-    resolved = Path(raw_path).expanduser().resolve()
+    """Enforce validate_safe_path() and approvals isolation on HTTP read routes."""
+    try:
+        resolved = validate_safe_path(raw_path, must_exist=True, mode="read")
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=f"文件不存在：{raw_path}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     data_base = (Path(os.environ.get("GAUSSIAN_DATA_DIR") or settings.data_dir)).expanduser().resolve()
     for restricted in {(data_base / "approvals").resolve(), (settings.data_dir / "approvals").resolve()}:
         try:
@@ -780,6 +823,10 @@ def api_create_postprocess_task(req: PostprocessRequest):
     - chk_path: 直接指定 chk 文件
     - fchk_path: 直接指定 fchk 文件
     """
+    if req.fchk_path:
+        _guard_http_read_path(req.fchk_path)
+    if req.chk_path:
+        _guard_http_read_path(req.chk_path)
     try:
         task = postprocess_manager.create_task(req)
         # 异步执行：后台线程跑 run_task，立即返回 task_id 供前端轮询。
@@ -788,7 +835,7 @@ def api_create_postprocess_task(req: PostprocessRequest):
 
         def _runner(tid: str, request):
             try:
-                postprocess_manager.run_task(tid, request)
+                postprocess_manager.run_task(tid, request, enforce_sandbox=True)
             except Exception as e:  # 兜底：run_task 内部已设 failed，这里仅防线程崩溃
                 try:
                     t = postprocess_manager._load(tid)

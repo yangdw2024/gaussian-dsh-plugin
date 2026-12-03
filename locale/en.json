@@ -1,0 +1,4 @@
+{
+  "name": "Gaussian Computational Chemistry",
+  "description": "DSH plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, approval-gated job submission, BSE basis sets, and Multiwfn/VMD post-processing."
+}

@@ -1,0 +1,4 @@
+{
+  "name": "Gaussian 量化计算助手",
+  "description": "Gaussian 16 量化计算 DSH 插件：支持输入生成、SMILES 转 3D（RDKit）、输出解析、分级审批作业提交、BSE 基组检索及 Multiwfn/VMD 后处理。"
+}

@@ -158,7 +158,7 @@ class PostprocessManager:
         self,
         req: PostprocessRequest,
         work_dir: Optional[Path] = None,
-        enforce_sandbox: bool = False,
+        enforce_sandbox: bool = True,
     ) -> Path:
         """解析输入源：chk_path / fchk_path / job_id → fchk 路径。"""
         def _is_writable_parent(path_obj: Path) -> bool:
@@ -204,7 +204,7 @@ class PostprocessManager:
 
         raise ValueError("必须提供 fchk_path / chk_path / job_id 之一")
 
-    def run_task(self, task_id: str, req: PostprocessRequest, enforce_sandbox: bool = False) -> Dict:
+    def run_task(self, task_id: str, req: PostprocessRequest, enforce_sandbox: bool = True) -> Dict:
         """执行后处理任务。
 
         使用 ChemComputeScheduler 获取 lease，执行 Multiwfn/VMD 流水线。
