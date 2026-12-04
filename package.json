@@ -1,12 +1,12 @@
 {
   "name": "@yangdw2024/gp",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "description": "DSH (DeepSeek Harness) plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, serial job management, BSE basis sets, Multiwfn/VMD post-processing (orbital/ESP/RDG).",
   "icon": "./icon.svg",
   "main": "./lib/index.js",
   "bin": {
-    "gp": "./bin/gp.mjs"
+    "gp": "bin/gp.mjs"
   },
   "engines": {
     "node": ">=20",
