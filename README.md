@@ -3,7 +3,7 @@
 
 AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0 原生 Sidecar 插件 (`agy-quantchem-suite`)**、**DeepSeek Harness (DSH) 原生插件**、**标准 `stdio` MCP Server** 与 **Agensi 独立 Agent Skills**。
 
-> **开源许可声明**：本项目代码基于 [MIT License](./LICENSE) 开源；内置打包分发的 Open Babel (`3.2.1`) 遵循 `GPL-2.0-only` 协议，所调用的 Gaussian 16、Multiwfn 3.8 与 VMD 均为第三方专有/商业软件，需由用户在本地自行合法安装并配置路径（详情见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)）。
+> **开源许可声明**：本项目代码与 `@yangdw2024/gp` npm 发布包自 `v0.4.0` 起为**纯 [MIT License](./LICENSE) 分发包**（不再捆绑 `runtimes/` 预编译二进制或 `GPL-2.0-only` 的 Open Babel 可执行文件）。所调用的 Gaussian 16、Multiwfn 3.8、VMD 及可选的 Open Babel 均为第三方外部软件，需由用户在本地自行合法安装并通过 `PATH` 或环境变量配置路径（详情见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)）。
 
 ---
 
@@ -15,16 +15,16 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
    - **Fail-Closed 安全边界**：缺失 `ANTIGRAVITY_SIDECAR_UI_TOKEN` 拒绝启动、全 `/api/*` 强制 `POST`-only（`GET` 返回 `405`）、默认 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`。
 
 1. **DSH 原生桌面插件（`19` DSH Tools + `1` Prompt）**
-   - 包名正式回归 `@yangdw2024/gp`（同步保留 `@gd/gp` 兼容构建脚本 `scripts/build_npm_packages.mjs`）。
-   - **彻底修复 Windows `MAX_PATH=260` 限制**：通过 PyInstaller `contents_directory="."` 扁平布局与 `runtimes/win32-x64/b/gaussian-backend.exe` 短路径目录及冗余数据裁剪，使 147+ 字符的 DSH `.generations\live\...` 解压路径全长控制在 `< 250` 字符以内。
+   - 包名正式回归 `@yangdw2024/gp`（纯 MIT 轻量包分发，并保留本地 PyInstaller 构建脚本与 `MAX_PATH < 260` 扁平目录校验）。
+   - **安全与权限收口**：强制路径沙盒、完整 Bearer 鉴权及 DSH 审批闭环。
 2. **标准 Python MCP Server（`17` Core Tools + 可选 `2` Sobko Tools）**
-   - 入口文件：`mcp_server.py`（亦支持跨工作目录直接执行 `backend/mcp_server.py`）。
+   - 入口文件：`mcp_server.py`（亦支持跨工作目录直接执行 `backend/mcp_server.py`），兼容 `mcp 2.x`。
    - 支持 **OpenAI Codex CLI**、**Claude Desktop / Claude Code**、**Cursor IDE** 等标准 MCP `stdio` 客户端，内置脱敏配置模板 [`examples/mcp_configs/`](./examples/mcp_configs/README.md)。
 3. **三层执行安全门禁与路径沙盒**
    - **Layer 1 文件完整性 (`file_integrity`)**：基于 SHA-256 绑定 `.gjf` 内容与 `mem`/`nproc`/`job_name` 资源签名。
    - **Layer 2 人工线下授权 (`human_authorization`)**：通过独立人工 CLI（`scripts/approve_gaussian_job.py`）签发一次性 HMAC-SHA256 授权令牌与回执；MCP 与 HTTP 管理员接口严格禁止 Agent 自行签发。
    - **Layer 3 宿主执行开关 (`host_execution_gate`)**：默认 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`，未显式授权时绝不拉起真实 `g16.exe`。
-   - **跨进程调度锁与路径隔离**：DSH PyInstaller 后端与独立 MCP Server 共享同一 OS 文件锁（`<data_dir>`）阻止并发抢占 GPU/CPU 配额；拦截 Windows NTFS ADS（`:`）、UNC SMB 路径（`\\\\`）、保留 DOS 设备名（`CON`/`NUL`/`COM1`...）、符号链接/Junction 与 Link0 CR/LF 注入。
+   - **跨进程调度锁与路径隔离**：DSH 后端与独立 MCP Server 共享同一 OS 文件锁（`<data_dir>`）阻止并发抢占 GPU/CPU 配额；拦截 Windows NTFS ADS（`:`）、UNC SMB 路径（`\\\\`）、保留 DOS 设备名（`CON`/`NUL`/`COM1`...）、符号链接/Junction 与 Link0 CR/LF 注入。
 4. **独立 Agent Skills（无需 MCP 亦可开箱运行）**
    - [`skills/gaussian-job-setup`](./skills/gaussian-job-setup/SKILL.md)：`.xyz -> .gjf` 生成、语法与电子自旋奇偶校验、路线关键词参考。
    - [`skills/gaussian-output-analysis`](./skills/gaussian-output-analysis/SKILL.md)：`.log/.out` 能量/能隙/热力学/虚频与 `--Link1--` 多步未完解析，及 Link 错误（`l9999`, `l502`, `l301`, `l103`, `l913`）诊断。
@@ -41,7 +41,7 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
 @yangdw2024/gp
 ```
 
-> 本插件原生自带 `runtimes/win32-x64/` 编译后 Python 后端与嵌入式 Open Babel 3.2.1，在 Windows x64 下开箱即用。
+> 自 `v0.4.0` 起 `@yangdw2024/gp` 为纯 MIT 轻量分发包，后端运行依赖本地 Python 环境（`pip install -r requirements.txt`），并自动通过 `PATH` / 环境变量探测本机已安装的 Gaussian 16、Multiwfn、VMD 与可选 Open Babel（可通过 `gp doctor` 一键体检）。
 
 ### 2. 作为独立 MCP Server 接入 Codex CLI / Claude / Cursor
 1. 安装 Python 3.12 依赖：
@@ -97,7 +97,7 @@ python scripts/package_agensi_skills.py
 
 | 操作系统 | Python / Node | 外部科学软件 | 验证范围与状态 | 限制与说明 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Windows 10 / 11 x64** (`windows-latest` CI + 实机) | Python `3.12.10` / Node `20` & `24` | Gaussian 16 `Rev A.03` (`g16.exe`, `formchk.exe`)、Multiwfn `3.8` (`Multiwfn.exe`)、VMD `1.9.x` (`vmd.exe`)、Open Babel `3.2.1`、RDKit `2026.9.1` | ✅ **已实测通过**（DSH 桌面插件、MCP `stdio`、含空格/中文路径、GBK/UTF-8 混编日志、四点法/虚频/TD-DFT 解析、`gp doctor`） | 默认开启 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`；需人工运行 `gp approve` 才能拉起真实 `g16.exe` |
+| **Windows 10 / 11 x64** (`windows-latest` CI + 实机) | Python `3.12.10` / Node `20` & `24` | Gaussian 16 `Rev A.03` (`g16.exe`, `formchk.exe`)、Multiwfn `3.8` (`Multiwfn.exe`)、VMD `1.9.x` (`vmd.exe`)、Open Babel `3.2.1`、RDKit `2026.9.1` | ✅ **已实测通过**（Antigravity 2.0 Sidecar、DSH 桌面插件、MCP `stdio`、含空格/中文路径、GBK/UTF-8 混编日志、四点法/虚频/TD-DFT 解析、`gp doctor`） | 默认开启 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`；需人工运行 `gp approve` 才能拉起真实 `g16.exe` |
 | **Ubuntu Linux x64** (`ubuntu-latest` CI) | Python `3.12` / Node `20` | RDKit `2026.9.1`、`g16`/`Multiwfn_noGUI`/`vmd`/`obabel`（`PATH` / `g16root` 自动探测） | ✅ **CI 全套单测通过**（输入生成、SMILES 3D、大日志解析/报错诊断、`0o700`/`0o600` 权限隔离、审计链校验、`gp doctor`） | CI 环境无真实商业 `g16`/`Multiwfn` 二进制，外部执行路径在无软件环境下验证优雅降级 |
 | **macOS** | — | — | ⚠️ **未测试 (Untested)** | 理论遵循 POSIX 逻辑，但尚未在 Apple Silicon / Intel macOS 实机与 CI 实测 |
 | **Slurm / PBS / SGE 集群** | Python `3.10–3.12` | `g16` / `Multiwfn_noGUI` | ⚠️ **适配器就绪，集群真实作业未在 CI 实测** | `gp doctor` 可探测调度器环境与 `g16root`；建议配合 `SECURITY.md` §1.3 服务账号隔离规范使用 |
