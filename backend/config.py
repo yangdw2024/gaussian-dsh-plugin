@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, Optional
 
-SERVICE_VERSION: str = "0.4.1"
+SERVICE_VERSION: str = "0.5.0"
 
 
 def _env_bool(name: str, default: bool) -> bool:

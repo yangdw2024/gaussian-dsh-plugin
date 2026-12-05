@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agy-quantchem-suite": {
+      "command": "python",
+      "args": ["-m", "backend.mcp_server"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "GAUSSIAN_ALLOW_REAL_EXECUTION": "false"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "agy-quantchem-suite",
+  "displayName": "QuantChem Suite",
+  "version": "0.5.0",
+  "description": "Zero-hardcoding Antigravity 2.0 computational chemistry workbench for Gaussian 16, RDKit SMILES-to-3D, Multiwfn 3.8 / VMD 1.9.3 wavefunction post-processing (HOMO/LUMO, ESP, RDG, MPP), Basis Set Exchange, and Link-error diagnostics — with 17 MCP tools and a 5-tab live Sidecar console.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "帮我用 QuantChem Suite 体检当前环境的 Gaussian 16、Multiwfn、VMD、RDKit 和 Open Babel 就绪状态。",
+    "把 SMILES `c1ccc2cc3ccccc3cc2c1` 转成 3D 构象，生成 B3LYP-D3BJ/def2-SVP 的 Opt+Freq Gaussian 输入文件并校验内存预算。",
+    "帮我解析这个 Gaussian .log 文件的 SCF 能量、HOMO/LUMO 能隙、虚频与热力学数据，如果遇到 l502 或 l9999 报错请直接给出修复路线卡。",
+    "基于我的 .fchk 文件生成 Multiwfn 3.8 + VMD 的 ESP 静电势表面与 HOMO/LUMO 轨道后处理配方，并校验 1600 万格点安全上限。"
+  ],
+  "author": "yangdw2024",
+  "homepage": "https://github.com/yangdw2024/gaussian-dsh-plugin#readme",
+  "repository": "https://github.com/yangdw2024/gaussian-dsh-plugin"
+}

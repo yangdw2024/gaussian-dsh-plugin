@@ -1,13 +1,18 @@
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/yangdw2024/gaussian-dsh-plugin)
-# Gaussian DSH Plugin & MCP Server (`@yangdw2024/gp` · v0.3.0)
+# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.5.0)
 
-AI 计算化学工程助手 —— 同时支持 **DeepSeek Harness (DSH) 原生插件**、**标准 `stdio` MCP Server** 与 **Agensi 独立 Agent Skills**。
+AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0 原生 Sidecar 插件 (`agy-quantchem-suite`)**、**DeepSeek Harness (DSH) 原生插件**、**标准 `stdio` MCP Server** 与 **Agensi 独立 Agent Skills**。
 
 > **开源许可声明**：本项目代码基于 [MIT License](./LICENSE) 开源；内置打包分发的 Open Babel (`3.2.1`) 遵循 `GPL-2.0-only` 协议，所调用的 Gaussian 16、Multiwfn 3.8 与 VMD 均为第三方专有/商业软件，需由用户在本地自行合法安装并配置路径（详情见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)）。
 
 ---
 
-## 核心特性 / Highlights (`v0.3.0`)
+## 核心特性 / Highlights (`v0.5.0`)
+
+0. **Antigravity 2.0 原生插件（`agy-quantchem-suite` · 5 标签科研 Sidecar + 17 MCP 工具）**
+   - 详见 [`antigravity-plugin/README.md`](./antigravity-plugin/README.md)，一键安装：Windows 运行 `.\antigravity-plugin\install.ps1`，macOS/Linux 运行 `bash ./antigravity-plugin/install.sh`。
+   - **5 标签实时工作台**：环境体检雷达（G16/Multiwfn/VMD/RDKit/Open Babel/ORCA/GROMACS）、SMILES/XYZ → `.gjf` 构建与内存预算校验、`.log/.out` 能量/能隙/虚频/热力学解析与 `l502/l9999/l301/l103` 报错诊断、Multiwfn 3.8 + VMD 后处理配方工坊（强制 `16M` 格点防爆护栏）、关键词/BSE 基组库/审计账本。
+   - **Fail-Closed 安全边界**：缺失 `ANTIGRAVITY_SIDECAR_UI_TOKEN` 拒绝启动、全 `/api/*` 强制 `POST`-only（`GET` 返回 `405`）、默认 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`。
 
 1. **DSH 原生桌面插件（`19` DSH Tools + `1` Prompt）**
    - 包名正式回归 `@yangdw2024/gp`（同步保留 `@gd/gp` 兼容构建脚本 `scripts/build_npm_packages.mjs`）。

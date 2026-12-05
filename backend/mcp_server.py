@@ -30,7 +30,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger("gaussian-mcp-server")
 
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP
+except ModuleNotFoundError:
+    from mcp.server.mcpserver import MCPServer as FastMCP
 
 from .basis_set import basis_set_client
 from .config import SERVICE_VERSION, settings

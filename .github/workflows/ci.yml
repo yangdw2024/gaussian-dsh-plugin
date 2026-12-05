@@ -57,3 +57,30 @@ jobs:
       - name: Package & audit Agensi standalone skills
         run: |
           python scripts/package_agensi_skills.py
+
+      - name: Run DSH JS bundle & Antigravity 2.0 Sidecar integration tests
+        env:
+          GAUSSIAN_ALLOW_REAL_EXECUTION: "false"
+        run: |
+          node --test tests/test_js_bundle.mjs
+          node --test antigravity-plugin/test/sidecar.test.mjs
+
+      - name: Smoke test Antigravity plugin installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "agy-quantchem-suite-smoke"
+          .\antigravity-plugin\install.ps1 -TargetDir $tmp
+          if (-not (Test-Path (Join-Path $tmp "plugin.json"))) { throw "plugin.json missing" }
+          if (-not (Test-Path (Join-Path $tmp "mcp_config.json"))) { throw "mcp_config.json missing" }
+          if (-not (Test-Path (Join-Path $tmp "sidecars\quantchem_workbench\server.mjs"))) { throw "server.mjs missing" }
+
+      - name: Smoke test Antigravity plugin installer (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          TMP_DIR="${RUNNER_TEMP}/agy-quantchem-suite-smoke"
+          bash ./antigravity-plugin/install.sh "${TMP_DIR}"
+          test -f "${TMP_DIR}/plugin.json"
+          test -f "${TMP_DIR}/mcp_config.json"
+          test -f "${TMP_DIR}/sidecars/quantchem_workbench/server.mjs"

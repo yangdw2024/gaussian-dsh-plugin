@@ -1,8 +1,8 @@
 {
   "name": "@yangdw2024/gp",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
-  "description": "DSH (DeepSeek Harness) plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, serial job management, BSE basis sets, Multiwfn/VMD post-processing (orbital/ESP/RDG).",
+  "description": "DSH & Antigravity 2.0 plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, serial job management, BSE basis sets, Multiwfn/VMD post-processing (orbital/ESP/RDG/MPP).",
   "icon": "./icon.svg",
   "main": "./lib/index.js",
   "bin": {
@@ -18,17 +18,20 @@
     "src/",
     "backend/",
     "locale/",
+    "antigravity-plugin/",
     "icon.svg",
     "cordis.patch.yml",
     "requirements.txt",
     "package.json",
     "README.md",
     "LICENSE",
+    "!antigravity-plugin/test/**",
     "!**/*__pycache__*/**",
     "!**/*.py[cod]"
   ],
   "keywords": [
     "dsh",
+    "antigravity",
     "cordis",
     "gaussian",
     "computational-chemistry",
@@ -77,7 +80,8 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "dev": "node scripts/build.mjs --watch"
+    "dev": "node scripts/build.mjs --watch",
+    "test:sidecar": "node --test antigravity-plugin/test/sidecar.test.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12"
