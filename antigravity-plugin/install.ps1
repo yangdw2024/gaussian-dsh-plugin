@@ -28,11 +28,13 @@ function Find-BestPython {
   if ($env:QUANTCHEM_PYTHON) { return $env:QUANTCHEM_PYTHON }
 
   $candidates = New-Object System.Collections.Generic.List[string]
-  foreach ($ver in @("-3.12", "-3.11", "-3.10")) {
-    try {
-      $p = (& py $ver -c "import sys; print(sys.executable)" 2>$null | Select-Object -First 1)
-      if ($p -and (Test-Path $p) -and -not $candidates.Contains($p)) { $candidates.Add($p) }
-    } catch {}
+  if (Get-Command py -ErrorAction SilentlyContinue) {
+    foreach ($ver in @("-3.12", "-3.11", "-3.10")) {
+      try {
+        $p = (& py $ver -c "import sys; print(sys.executable)" 2>$null | Select-Object -First 1)
+        if ($LASTEXITCODE -eq 0 -and $p -and (Test-Path $p) -and -not $candidates.Contains($p)) { $candidates.Add($p) }
+      } catch {}
+    }
   }
   foreach ($sub in @("Python312", "Python311", "Python310")) {
     if ($env:LOCALAPPDATA) {
@@ -109,3 +111,5 @@ Write-Host "[agy-quantchem-suite] Installed successfully!"
 Write-Host "  Plugin Dir : $TargetDir"
 Write-Host "  Repo Root  : $RepoRoot"
 Write-Host "  Python     : $ResolvedPython"
+$global:LASTEXITCODE = 0
+exit 0
