@@ -62,8 +62,6 @@ export async function startServer({
   env = process.env,
   service = null,
 } = {}) {
-  // SidecarApp skips token validation when ANTIGRAVITY_SIDECAR_UI_TOKEN is absent.
-  // Fail closed so the scientific workbench never listens unauthenticated.
   if (!env.ANTIGRAVITY_SIDECAR_UI_TOKEN?.trim()) {
     console.error('[agy-quantchem-suite] sidecar UI disabled: missing ANTIGRAVITY_SIDECAR_UI_TOKEN');
     return null;
@@ -91,12 +89,18 @@ export async function startServer({
   app.page('/', () => createSidecarHtml());
 
   registerPostOnly('/api/health', () => activeService.health());
+  registerPostOnly('/api/campaign/scan', data => activeService.scanCampaign(data));
+  registerPostOnly('/api/campaign/save-csv', data => activeService.saveCsv(data));
+  registerPostOnly('/api/molecule/inspect', data => activeService.inspectMolecule(data));
+  registerPostOnly('/api/image/read', data => activeService.readImage(data));
   registerPostOnly('/api/doctor', data => activeService.doctor(data));
   registerPostOnly('/api/gjf/generate', data => activeService.generateGjf(data));
   registerPostOnly('/api/gjf/save', data => activeService.saveGjf(data));
   registerPostOnly('/api/log/parse', data => activeService.parseLog(data));
   registerPostOnly('/api/diagnose', data => activeService.diagnoseError(data));
   registerPostOnly('/api/postprocess/recipe', data => activeService.postprocessRecipe(data));
+  registerPostOnly('/api/postprocess/formchk', data => activeService.runFormchk(data));
+  registerPostOnly('/api/postprocess/run', data => activeService.runPostprocessLive(data));
   registerPostOnly('/api/keywords/search', data => activeService.searchKeywords(data));
   registerPostOnly('/api/basis/search', data => activeService.searchBasis(data));
   registerPostOnly('/api/audit/list', data => activeService.listAudit(data));

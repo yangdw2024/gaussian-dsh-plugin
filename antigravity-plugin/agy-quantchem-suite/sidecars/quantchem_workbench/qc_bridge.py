@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Stateless JSON-over-stdio bridge for the QuantChem Suite Antigravity Sidecar.
+"""Stateless JSON-over-stdio bridge for the QuantChem Suite Antigravity Sidecar (v0.6.0).
 
-Delegates directly to the core `backend.*` scientific engine in `gaussian-dsh-plugin`
-without duplicating parsing, validation, or security logic.
+Delegates directly to `backend.*` scientific modules in `gaussian-dsh-plugin`:
+- Campaign batch folder scanning (CSV + Markdown + HOMO/LUMO energy alignment)
+- Deep molecule inspection (3D Cartesian coordinates, covalent bonds, opt trajectory, dipole, images)
+- Safe live local post-processing (`formchk` .chk -> .fchk, Multiwfn 3.8 + VMD headless with 16M guard)
+- Env Doctor, GJF Builder/Validator, Log Parser & Link-Error Doctor, Keywords, BSE, Audit Ledger
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -22,8 +28,8 @@ def _ensure_repo_on_path() -> Path:
         candidates.append(Path(env_root))
     here = Path(__file__).resolve()
     candidates.extend([
-        here.parent.parent.parent.parent.parent,  # repo/antigravity-plugin/agy-quantchem-suite/sidecars/quantchem_workbench/
-        here.parent.parent.parent,                # installed plugin copy (if backend copied alongside)
+        here.parent.parent.parent.parent.parent,
+        here.parent.parent.parent,
         Path.cwd(),
     ])
     for cand in candidates:
@@ -38,8 +44,16 @@ def _ensure_repo_on_path() -> Path:
     )
 
 
-MAX_LOG_READ_BYTES = 50 * 1024 * 1024  # 50 MiB safety cap
+MAX_LOG_READ_BYTES = 80 * 1024 * 1024
+MAX_IMAGE_READ_BYTES = 12 * 1024 * 1024
 ALLOWED_READ_SUFFIXES = {".log", ".out", ".txt", ".gjf", ".com", ".xyz", ".fchk", ".fch"}
+ALLOWED_IMAGE_MIMES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+ALLOWED_WAVEFUNCTION_SUFFIXES = {".fchk", ".fch", ".wfn", ".wfx", ".molden"}
 MAX_CUBE_GRID_POINTS = 16_000_000
 
 GRID_PRESETS: Dict[str, Dict[str, Any]] = {
@@ -90,6 +104,51 @@ def _probe_companions() -> Dict[str, Dict[str, Any]]:
                 break
         out[key] = {"found": bool(hit), "path": hit}
     return out
+
+
+def handle_campaign_scan(payload: Dict[str, Any]) -> Dict[str, Any]:
+    from backend.campaign_scanner import scan_campaign_folder
+
+    folder_path = str(payload.get("folderPath") or "").strip()
+    if not folder_path:
+        return {"ok": False, "error": "Please provide a folderPath containing Gaussian .log/.out files."}
+    recursive = bool(payload.get("recursive", True))
+    max_files = max(1, min(int(payload.get("maxFiles", 100)), 300))
+    data = scan_campaign_folder(folder_path, recursive=recursive, max_files=max_files)
+    return {"ok": True, **data}
+
+
+def handle_molecule_inspect(payload: Dict[str, Any]) -> Dict[str, Any]:
+    from backend.campaign_scanner import inspect_molecule_detail
+
+    file_path = str(payload.get("filePath") or "").strip()
+    if not file_path:
+        return {"ok": False, "error": "Please provide a filePath (.log/.out/.gjf/.xyz)."}
+    detail = inspect_molecule_detail(file_path)
+    return {"ok": True, "detail": detail}
+
+
+def handle_read_image(payload: Dict[str, Any]) -> Dict[str, Any]:
+    raw_path = str(payload.get("filePath") or "").strip()
+    if not raw_path:
+        return {"ok": False, "error": "Missing filePath."}
+    target = Path(raw_path).expanduser().resolve()
+    if not target.exists() or not target.is_file():
+        return {"ok": False, "error": f"Image not found: {target.name}"}
+    mime = ALLOWED_IMAGE_MIMES.get(target.suffix.lower())
+    if not mime:
+        return {"ok": False, "error": f"Unsupported image extension: {target.suffix}"}
+    size = target.stat().st_size
+    if size > MAX_IMAGE_READ_BYTES:
+        return {"ok": False, "error": f"Image exceeds 12 MiB preview limit ({size} bytes)."}
+    b64 = base64.b64encode(target.read_bytes()).decode("ascii")
+    return {
+        "ok": True,
+        "name": target.name,
+        "path": str(target),
+        "mime": mime,
+        "dataUrl": f"data:{mime};base64,{b64}",
+    }
 
 
 def handle_doctor(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -257,7 +316,7 @@ def handle_log_parse(payload: Dict[str, Any]) -> Dict[str, Any]:
             }
         size = target.stat().st_size
         if size > MAX_LOG_READ_BYTES:
-            return {"ok": False, "error": f"File exceeds 50 MiB safety limit ({size} bytes)."}
+            return {"ok": False, "error": f"File exceeds 80 MiB safety limit ({size} bytes)."}
         content, enc = read_text_smart(target)
         filename = target.name
     elif isinstance(inline_content, str) and inline_content.strip():
@@ -292,7 +351,7 @@ def handle_diagnose(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"ok": True, "count": len(diagnoses), "diagnoses": diagnoses}
 
 
-def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
+def _build_postprocess_artifacts(payload: Dict[str, Any]) -> Dict[str, Any]:
     from backend.config import settings
     from backend.postprocess.multiwfn import probe_version as probe_multiwfn_version
 
@@ -343,10 +402,11 @@ def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
     gcode = GRID_PRESETS[grid]["code"]
+    out_tga = f"{stem}_{kind}.tga"
     if kind == "orbitals":
         mw_input = "\n".join(["5", "4", mo_index, str(gcode), "2", "0", "q", ""])
         vmd_tcl = f"""# Headless VMD orbital rendering ({stem}, MO={mo_index})
-mol new {stem}_{mo_index}.cub type cube waitfor all
+mol new MOvalue.cub type cube waitfor all
 mol delrep 0 top
 mol representation CPK 0.8 0.3 22 22
 mol color Name
@@ -362,7 +422,7 @@ mol addrep top
 display projection Orthographic
 axes location Off
 color Display Background white
-render TachyonInternal {stem}_{mo_index}.tga
+render TachyonInternal {out_tga}
 quit
 """
     elif kind == "esp":
@@ -384,7 +444,7 @@ mol addrep top
 display projection Orthographic
 axes location Off
 color Display Background white
-render TachyonInternal {stem}_esp.tga
+render TachyonInternal {out_tga}
 quit
 """
     elif kind == "rdg":
@@ -404,34 +464,25 @@ mol addrep top
 display projection Orthographic
 axes location Off
 color Display Background white
-render TachyonInternal {stem}_rdg.tga
+render TachyonInternal {out_tga}
 quit
 """
     elif kind == "mpp":
         mw_input = "\n".join(["100", "21", "MPP", "h", "y", "", "q", ""])
-        vmd_tcl = f"""# Headless VMD MPP planarity map ({stem})
-# Normalize Multiwfn pqr d_s into PDB occupancy [0, 1] before loading to avoid VMD clipping.
-color scale method BWR
-mol new {stem}_mpp_norm.pdb type pdb waitfor all
-mol delrep 0 top
-mol representation CPK 0.8 0.3 22 22
-mol color Occupancy
-mol addrep top
-display projection Orthographic
-axes location Off
-color Display Background white
-render TachyonInternal {stem}_mpp.tga
-quit
-"""
+        vmd_tcl = "# MPP outputs quantitative planarity metrics (MPP/SDP) and atomic deviation pqr.\n"
+        out_tga = ""
     elif kind == "mo_levels":
         mw_input = "\n".join(["0", "q", ""])
         vmd_tcl = "# MO energy levels are text/JSON output only (no VMD rendering required).\n"
+        out_tga = ""
     else:
         return {"ok": False, "error": f"Unsupported postprocess kind: {kind!r}"}
 
     mw_exe = getattr(settings, "multiwfn_exe", None)
     vmd_exe = getattr(settings, "vmd_exe", None)
+    formchk_exe = getattr(settings, "formchk_exe", None)
     capabilities = {
+        "formchk_found": bool(formchk_exe and Path(formchk_exe).exists()),
         "multiwfn_found": bool(mw_exe and Path(mw_exe).exists()),
         "multiwfn_version": probe_multiwfn_version(Path(mw_exe)) if (mw_exe and Path(mw_exe).exists()) else None,
         "vmd_found": bool(vmd_exe and Path(vmd_exe).exists()),
@@ -439,7 +490,7 @@ quit
 
     cli_preview = (
         f"Multiwfn {stem}.fchk < {stem}_{kind}.txt > {stem}_{kind}.log\n"
-        f"vmd -dispdev text -e {stem}_{kind}.tcl"
+        + (f"vmd -dispdev text -e {stem}_{kind}.tcl" if out_tga else "# No VMD render needed for this analysis.")
         if within_limit
         else "# BLOCKED by 16M cube grid guard — reduce grid resolution first."
     )
@@ -448,11 +499,180 @@ quit
         "ok": True,
         "kind": kind,
         "stem": stem,
+        "out_tga": out_tga,
         "grid_guard": grid_report,
         "capabilities": capabilities,
         "multiwfn_input": mw_input if within_limit else "",
         "vmd_tcl": vmd_tcl if within_limit else "",
         "cli_preview": cli_preview,
+    }
+
+
+def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
+    return _build_postprocess_artifacts(payload)
+
+
+def handle_run_formchk(payload: Dict[str, Any]) -> Dict[str, Any]:
+    from backend.config import settings
+    from backend.encoding_utils import decode_bytes_smart
+
+    chk_raw = str(payload.get("chkPath") or "").strip()
+    if not chk_raw:
+        return {"ok": False, "error": "Please provide a local .chk file path."}
+    chk_path = Path(chk_raw).expanduser().resolve()
+    if not chk_path.exists() or not chk_path.is_file() or chk_path.suffix.lower() != ".chk":
+        return {"ok": False, "error": f"Valid .chk file not found: {chk_path}"}
+    formchk_exe = getattr(settings, "formchk_exe", None)
+    if not formchk_exe or not Path(formchk_exe).exists():
+        return {"ok": False, "error": "formchk executable not found on this machine (check Env Doctor)."}
+
+    fchk_path = chk_path.with_suffix(".fchk")
+    t0 = time.time()
+    proc = subprocess.run(
+        [str(formchk_exe), str(chk_path), str(fchk_path)],
+        cwd=str(chk_path.parent),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=90,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    out_txt, _ = decode_bytes_smart((proc.stdout or b"") + (proc.stderr or b""))
+    if proc.returncode != 0 or not fchk_path.exists():
+        return {
+            "ok": False,
+            "error": f"formchk failed (exit={proc.returncode}): {out_txt.strip()[:400]}",
+        }
+    return {
+        "ok": True,
+        "fchkPath": str(fchk_path),
+        "sizeBytes": fchk_path.stat().st_size,
+        "elapsedSec": round(time.time() - t0, 2),
+        "output": out_txt.strip()[:600],
+    }
+
+
+def _parse_multiwfn_metrics(stdout_text: str) -> Dict[str, Any]:
+    metrics: Dict[str, Any] = {}
+    m_homo = re.search(r"Orbital\s+\d+\s+is HOMO,\s*energy:\s*(-?[\d.]+)\s*a\.u\.\s*(-?[\d.]+)\s*eV", stdout_text)
+    if m_homo:
+        metrics["homo_ev"] = float(m_homo.group(2))
+    m_lumo = re.search(r"Orbital\s+\d+\s+is LUMO,\s*energy:\s*(-?[\d.]+)\s*a\.u\.\s*(-?[\d.]+)\s*eV", stdout_text)
+    if m_lumo:
+        metrics["lumo_ev"] = float(m_lumo.group(2))
+    m_gap = re.search(r"HOMO-LUMO gap:\s*[\d.]+\s*a\.u\.\s*([\d.]+)\s*eV", stdout_text)
+    if m_gap:
+        metrics["gap_ev"] = float(m_gap.group(1))
+    m_mpp = re.search(r"Molecular planarity parameter \(MPP\)\s*:\s*([\d.]+)\s*Angstrom", stdout_text)
+    if m_mpp:
+        metrics["mpp_angstrom"] = float(m_mpp.group(1))
+    m_sdp = re.search(r"Span of deviation from plane \(SDP\)\s*:\s*([\d.]+)\s*Angstrom", stdout_text)
+    if m_sdp:
+        metrics["sdp_angstrom"] = float(m_sdp.group(1))
+    m_vmin = re.search(r"Minimal value:\s*(-?[\d.]+)\s*kcal/mol\s+Maximal value:\s*(-?[\d.]+)\s*kcal/mol", stdout_text)
+    if m_vmin:
+        metrics["esp_min_kcal"] = float(m_vmin.group(1))
+        metrics["esp_max_kcal"] = float(m_vmin.group(2))
+    m_mpi = re.search(r"Molecular polarity index \(MPI\):\s*([\d.]+)\s*eV\s*\(\s*([\d.]+)\s*kcal/mol\)", stdout_text)
+    if m_mpi:
+        metrics["mpi_kcal"] = float(m_mpi.group(2))
+    return metrics
+
+
+def handle_postprocess_run(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Safely execute Multiwfn (+ optional headless VMD render) on a local wavefunction file."""
+    from backend.config import settings
+    from backend.encoding_utils import decode_bytes_smart
+
+    wf_raw = str(payload.get("filePath") or "").strip()
+    if not wf_raw:
+        return {"ok": False, "error": "Please specify a wavefunction file (.fchk/.fch/.wfn/.molden) to run."}
+    wf_path = Path(wf_raw).expanduser().resolve()
+    if not wf_path.exists() or not wf_path.is_file():
+        return {"ok": False, "error": f"Wavefunction file not found: {wf_path}"}
+    if wf_path.suffix.lower() not in ALLOWED_WAVEFUNCTION_SUFFIXES:
+        return {
+            "ok": False,
+            "error": f"Multiwfn requires a wavefunction file ({', '.join(sorted(ALLOWED_WAVEFUNCTION_SUFFIXES))}), got {wf_path.suffix}.",
+        }
+
+    recipe = _build_postprocess_artifacts({**payload, "stem": wf_path.stem})
+    if not recipe.get("ok"):
+        return recipe
+    if not recipe["grid_guard"]["within_limit"]:
+        return {
+            "ok": False,
+            "error": recipe["grid_guard"]["recommendation"],
+            "grid_guard": recipe["grid_guard"],
+        }
+
+    mw_exe = getattr(settings, "multiwfn_exe", None)
+    if not mw_exe or not Path(mw_exe).exists():
+        return {"ok": False, "error": "Multiwfn executable not detected on this machine (set MULTIWFN_EXE)."}
+
+    out_dir = wf_path.parent / f"{wf_path.stem}_postprocess"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    kind = recipe["kind"]
+    in_file = out_dir / f"{wf_path.stem}_{kind}.txt"
+    in_file.write_text(recipe["multiwfn_input"], encoding="utf-8")
+
+    t0 = time.time()
+    proc = subprocess.run(
+        [str(mw_exe), str(wf_path)],
+        cwd=str(out_dir),
+        input=recipe["multiwfn_input"].encode("utf-8"),
+        capture_output=True,
+        timeout=180,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    mw_out, _ = decode_bytes_smart((proc.stdout or b"") + (proc.stderr or b""))
+    (out_dir / f"{wf_path.stem}_{kind}.log").write_text(mw_out, encoding="utf-8")
+    metrics = _parse_multiwfn_metrics(mw_out)
+
+    rendered_images: List[str] = []
+    vmd_status = "skipped"
+    run_vmd = bool(payload.get("renderVmd", True)) and bool(recipe.get("out_tga"))
+    vmd_exe = getattr(settings, "vmd_exe", None)
+    if run_vmd and vmd_exe and Path(vmd_exe).exists():
+        tcl_file = out_dir / f"{wf_path.stem}_{kind}.tcl"
+        tcl_file.write_text(recipe["vmd_tcl"], encoding="utf-8")
+        vproc = subprocess.run(
+            [str(vmd_exe), "-dispdev", "text", "-e", str(tcl_file)],
+            cwd=str(out_dir),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=120,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        vmd_status = "ok" if vproc.returncode == 0 else f"exit={vproc.returncode}"
+        tga_path = out_dir / recipe["out_tga"]
+        if tga_path.exists():
+            png_path = tga_path.with_suffix(".png")
+            try:
+                from PIL import Image
+                with Image.open(tga_path) as im:
+                    im.save(png_path)
+                rendered_images.append(str(png_path))
+            except Exception:
+                pass
+    elif run_vmd:
+        vmd_status = "vmd_not_found"
+
+    # Collect any png images present in out_dir
+    for img in sorted(out_dir.glob("*.png")):
+        s = str(img)
+        if s not in rendered_images:
+            rendered_images.append(s)
+
+    return {
+        "ok": proc.returncode == 0,
+        "exitCode": proc.returncode,
+        "elapsedSec": round(time.time() - t0, 2),
+        "outDir": str(out_dir),
+        "vmdStatus": vmd_status,
+        "metrics": metrics,
+        "images": rendered_images[:12],
+        "stdoutTail": "\n".join(mw_out.splitlines()[-35:]),
+        "grid_guard": recipe["grid_guard"],
     }
 
 
@@ -480,7 +700,6 @@ def handle_basis_search(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     client = BasisSetClient()
     if not allow_network and not client._cache_file.exists():
-        # Offline-first instant fallback so UI/tests never stall on external network timeouts
         client._metadata_cache = {
             "6-31g": {"display_name": "6-31G", "family": "pople", "description": "Valence double-zeta Pople basis set", "latest_version": "1", "versions": {"1": {"elements": ["1", "6", "7", "8", "9", "15", "16", "17"]}}},
             "6-31g_st_": {"display_name": "6-31G*", "family": "pople", "description": "Pople 6-31G with polarization on heavy atoms", "latest_version": "1", "versions": {"1": {"elements": ["1", "6", "7", "8", "9", "15", "16", "17"]}}},
@@ -526,11 +745,16 @@ def handle_audit_list(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 HANDLERS = {
+    "campaign_scan": handle_campaign_scan,
+    "molecule_inspect": handle_molecule_inspect,
+    "read_image": handle_read_image,
     "doctor": handle_doctor,
     "gjf_generate": handle_gjf_generate,
     "log_parse": handle_log_parse,
     "diagnose": handle_diagnose,
     "postprocess_recipe": handle_postprocess_recipe,
+    "run_formchk": handle_run_formchk,
+    "postprocess_run": handle_postprocess_run,
     "keywords_search": handle_keywords_search,
     "basis_search": handle_basis_search,
     "audit_list": handle_audit_list,

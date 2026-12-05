@@ -1,8 +1,8 @@
 {
   "name": "agy-quantchem-suite",
   "displayName": "QuantChem Suite",
-  "version": "0.5.0",
-  "description": "Zero-hardcoding Antigravity 2.0 computational chemistry workbench for Gaussian 16, RDKit SMILES-to-3D, Multiwfn 3.8 / VMD 1.9.3 wavefunction post-processing (HOMO/LUMO, ESP, RDG, MPP), Basis Set Exchange, and Link-error diagnostics — with 17 MCP tools and a 5-tab live Sidecar console.",
+  "version": "0.6.0",
+  "description": "Zero-hardcoding Antigravity 2.0 computational chemistry research workbench: batch folder campaign scanner (CSV/Markdown SI export), SVG HOMO/LUMO energy alignment chart, interactive 3D molecule & opt-convergence viewer, live formchk/Multiwfn/VMD execution with 16M grid guard, and 17 Gaussian MCP tools.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "帮我用 QuantChem Suite 体检当前环境的 Gaussian 16、Multiwfn、VMD、RDKit 和 Open Babel 就绪状态。",

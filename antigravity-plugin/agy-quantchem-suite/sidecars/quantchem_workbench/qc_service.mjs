@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-export const SUITE_VERSION = '0.5.0';
+export const SUITE_VERSION = '0.6.0';
 
 function detectRepoRoot(env = process.env) {
   const candidates = [
@@ -40,7 +40,7 @@ function resolvePythonCandidates(env = process.env) {
   return list;
 }
 
-function runBridgeOnce(pyCand, bridgePath, repoRoot, env, reqObj, timeoutMs = 25000) {
+function runBridgeOnce(pyCand, bridgePath, repoRoot, env, reqObj, timeoutMs = 45000) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(pyCand.cmd, [...pyCand.prefixArgs, bridgePath], {
       cwd: repoRoot,
@@ -149,12 +149,33 @@ function copyTextToOsClipboard(text) {
   });
 }
 
+function safeSaveFile(rawPath, content, allowedExts) {
+  const str = String(content || '');
+  const trimmed = String(rawPath || '').trim();
+  if (!str.trim()) {
+    return { ok: false, error: 'Cannot save empty content.' };
+  }
+  if (!trimmed) {
+    return { ok: false, error: `Please specify an output path ending in ${allowedExts.join(' or ')}.` };
+  }
+  const expanded = trimmed.startsWith('~')
+    ? resolve(homedir(), trimmed.slice(1).replace(/^[/\\]/, ''))
+    : resolve(trimmed);
+  const ext = extname(expanded).toLowerCase();
+  if (!allowedExts.includes(ext)) {
+    return { ok: false, error: `Output path must end with ${allowedExts.join(' or ')}.` };
+  }
+  mkdirSync(dirname(expanded), { recursive: true });
+  writeFileSync(expanded, str, 'utf8');
+  return { ok: true, savedPath: expanded, bytes: Buffer.byteLength(str, 'utf8') };
+}
+
 export function createQuantChemService({ env = process.env } = {}) {
   const bridgePath = resolve(__dirname, 'qc_bridge.py');
   const repoRoot = detectRepoRoot(env);
   let activePython = null;
 
-  async function invokeBridge(action, payload = {}, timeoutMs = 25000) {
+  async function invokeBridge(action, payload = {}, timeoutMs = 45000) {
     const candidates = activePython
       ? [activePython, ...resolvePythonCandidates(env)]
       : resolvePythonCandidates(env);
@@ -187,6 +208,22 @@ export function createQuantChemService({ env = process.env } = {}) {
       };
     },
 
+    scanCampaign(data = {}) {
+      return invokeBridge('campaign_scan', data, 60000);
+    },
+
+    inspectMolecule(data = {}) {
+      return invokeBridge('molecule_inspect', data, 45000);
+    },
+
+    readImage(data = {}) {
+      return invokeBridge('read_image', data, 15000);
+    },
+
+    saveCsv(data = {}) {
+      return safeSaveFile(data?.outputPath, data?.content, ['.csv', '.md']);
+    },
+
     doctor(data = {}) {
       return invokeBridge('doctor', data, 30000);
     },
@@ -196,22 +233,7 @@ export function createQuantChemService({ env = process.env } = {}) {
     },
 
     saveGjf(data = {}) {
-      const content = String(data?.content || '');
-      const rawPath = String(data?.outputPath || '').trim();
-      if (!content.trim()) {
-        return { ok: false, error: 'Cannot save empty .gjf content.' };
-      }
-      if (!rawPath) {
-        return { ok: false, error: 'Please specify an output file path ending in .gjf or .com.' };
-      }
-      const expanded = rawPath.startsWith('~') ? resolve(homedir(), rawPath.slice(1).replace(/^[/\\]/, '')) : resolve(rawPath);
-      const ext = extname(expanded).toLowerCase();
-      if (!['.gjf', '.com'].includes(ext)) {
-        return { ok: false, error: 'Output path must end with .gjf or .com.' };
-      }
-      mkdirSync(dirname(expanded), { recursive: true });
-      writeFileSync(expanded, content, 'utf8');
-      return { ok: true, savedPath: expanded, bytes: Buffer.byteLength(content, 'utf8') };
+      return safeSaveFile(data?.outputPath, data?.content, ['.gjf', '.com']);
     },
 
     parseLog(data = {}) {
@@ -224,6 +246,14 @@ export function createQuantChemService({ env = process.env } = {}) {
 
     postprocessRecipe(data = {}) {
       return invokeBridge('postprocess_recipe', data, 20000);
+    },
+
+    runFormchk(data = {}) {
+      return invokeBridge('run_formchk', data, 95000);
+    },
+
+    runPostprocessLive(data = {}) {
+      return invokeBridge('postprocess_run', data, 240000);
     },
 
     searchKeywords(data = {}) {

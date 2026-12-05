@@ -9,10 +9,10 @@ export function createSidecarHtml() {
 <title>QuantChem Suite</title>
 <style>
   :root {
-    --qc-bg: #0f172a;
-    --qc-surface: #1e293b;
-    --qc-surface-2: #162033;
-    --qc-border: #334155;
+    --qc-bg: #0b1120;
+    --qc-surface: #151e32;
+    --qc-surface-2: #1c2840;
+    --qc-border: #2b3b59;
     --qc-text: #f1f5f9;
     --qc-subtext: #94a3b8;
     --qc-accent: #38bdf8;
@@ -20,7 +20,7 @@ export function createSidecarHtml() {
     --qc-ok: #34d399;
     --qc-warn: #fbbf24;
     --qc-err: #f87171;
-    --qc-code-bg: #0b1220;
+    --qc-code-bg: #070d19;
   }
   @media (prefers-color-scheme: light) {
     :root {
@@ -47,10 +47,10 @@ export function createSidecarHtml() {
     font-size: 13px;
     line-height: 1.5;
   }
-  .app { padding: 14px 16px 28px; max-width: 980px; margin: 0 auto; }
+  .app { padding: 14px 16px 30px; max-width: 1080px; margin: 0 auto; }
   .header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
   }
   .brand { display: flex; align-items: center; gap: 8px; }
   .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
@@ -62,10 +62,9 @@ export function createSidecarHtml() {
   .pill.ok { color: var(--qc-ok); border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.12); }
   .pill.warn { color: var(--qc-warn); border-color: rgba(251,191,36,0.45); background: rgba(245,158,11,0.12); }
   .pill.err { color: var(--qc-err); border-color: rgba(248,113,113,0.45); background: rgba(239,68,68,0.12); }
-  .header-actions { display: flex; gap: 6px; }
   .tabs {
     display: flex; gap: 4px; border-bottom: 1px solid var(--qc-border);
-    margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px;
+    margin-bottom: 12px; overflow-x: auto; padding-bottom: 2px;
   }
   .tab {
     background: transparent; color: var(--qc-subtext); border: none;
@@ -80,15 +79,19 @@ export function createSidecarHtml() {
     background: var(--qc-surface); border: 1px solid var(--qc-border);
     border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
   }
-  .card h2 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card h2 {
+    margin: 0 0 8px; font-size: 13.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
   .muted { color: var(--qc-subtext); font-size: 12px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
   .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .grid-6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; }
   .kpi {
     background: var(--qc-surface-2); border: 1px solid var(--qc-border);
-    border-radius: 8px; padding: 9px 10px;
+    border-radius: 8px; padding: 8px 10px;
   }
-  .kpi-label { font-size: 11px; color: var(--qc-subtext); margin-bottom: 3px; }
+  .kpi-label { font-size: 11px; color: var(--qc-subtext); margin-bottom: 2px; }
   .kpi-val { font-size: 14px; font-weight: 700; word-break: break-word; }
   label { display: block; font-size: 11.5px; color: var(--qc-subtext); margin-bottom: 4px; font-weight: 600; }
   input[type="text"], input[type="number"], select, textarea {
@@ -96,13 +99,14 @@ export function createSidecarHtml() {
     border: 1px solid var(--qc-border); border-radius: 7px; padding: 7px 9px;
     font-size: 12.5px; font-family: inherit;
   }
-  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 84px; resize: vertical; }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 76px; resize: vertical; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     background: var(--qc-surface-2); color: var(--qc-text);
-    border: 1px solid var(--qc-border); border-radius: 7px; padding: 6px 11px;
-    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--qc-border); border-radius: 7px; padding: 6px 10px;
+    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
+  .btn.sm { padding: 3px 7px; font-size: 11px; }
   .btn:hover { border-color: var(--qc-accent); color: var(--qc-accent); }
   .btn.primary {
     background: linear-gradient(135deg, #0284c7, #4f46e5);
@@ -115,7 +119,7 @@ export function createSidecarHtml() {
     background: var(--qc-code-bg); color: #e2e8f0; border: 1px solid var(--qc-border);
     border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11.5px; line-height: 1.45; max-height: 300px;
+    font-size: 11.5px; line-height: 1.45; max-height: 280px;
   }
   .tool-row {
     display: flex; justify-content: space-between; align-items: center;
@@ -126,16 +130,36 @@ export function createSidecarHtml() {
     position: fixed; bottom: 14px; right: 14px; z-index: 99;
     background: #0f172a; color: #f8fafc; border: 1px solid var(--qc-accent);
     border-radius: 8px; padding: 8px 12px; font-size: 12px; display: none;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
   }
   .diag-box {
-    border-left: 3px solid var(--qc-warn); background: rgba(245,158,11,0.08);
+    border-left: 3px solid var(--qc-warn); background: rgba(245,158,11,0.09);
     padding: 8px 10px; border-radius: 6px; margin-top: 8px;
   }
-  .diag-box.err { border-left-color: var(--qc-err); background: rgba(239,68,68,0.08); }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
-  th, td { border-bottom: 1px solid var(--qc-border); padding: 6px 8px; text-align: left; }
-  th { color: var(--qc-subtext); font-weight: 600; }
+  .diag-box.err { border-left-color: var(--qc-err); background: rgba(239,68,68,0.10); }
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--qc-border); padding: 6px 7px; text-align: left; white-space: nowrap; }
+  th { color: var(--qc-subtext); font-weight: 600; background: var(--qc-surface-2); position: sticky; top: 0; }
+  tr:hover td { background: rgba(56,189,248,0.06); }
+  .chart-wrap {
+    width: 100%; overflow-x: auto; background: var(--qc-surface-2);
+    border: 1px solid var(--qc-border); border-radius: 8px; padding: 8px; margin-top: 8px;
+  }
+  canvas#molCanvas {
+    width: 100%; height: 280px; display: block;
+    background: radial-gradient(circle at 50% 45%, #162238 0%, #090f1d 100%);
+    border-radius: 8px; border: 1px solid var(--qc-border); cursor: grab;
+  }
+  canvas#molCanvas:active { cursor: grabbing; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 8px; }
+  .gallery-item {
+    background: var(--qc-surface-2); border: 1px solid var(--qc-border);
+    border-radius: 8px; padding: 6px; text-align: center;
+  }
+  .gallery-item img { max-width: 100%; max-height: 200px; border-radius: 5px; display: block; margin: 0 auto 4px; }
+  details { border: 1px solid var(--qc-border); border-radius: 8px; padding: 8px 10px; background: var(--qc-surface-2); margin-bottom: 8px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -144,270 +168,277 @@ export function createSidecarHtml() {
     <div class="brand">
       <h1>QuantChem Suite</h1>
       <span class="pill">v${SUITE_VERSION}</span>
-      <span id="execGatePill" class="pill ok">SAFE READ-ONLY</span>
+      <span id="execGatePill" class="pill ok">SAFE COMPUTE GATE</span>
     </div>
-    <div class="header-actions">
+    <div class="row">
       <button class="btn" id="btnLang">EN / 中文</button>
-      <button class="btn" id="btnRefresh" data-i18n="refresh">刷新体检</button>
     </div>
   </div>
 
   <div class="tabs">
-    <button class="tab active" data-tab="doctor" data-i18n="tabDoctor">环境体检</button>
-    <button class="tab" data-tab="gjf" data-i18n="tabGjf">输入构建 (GJF)</button>
-    <button class="tab" data-tab="log" data-i18n="tabLog">日志解析与诊断</button>
-    <button class="tab" data-tab="pp" data-i18n="tabPp">Multiwfn / VMD 工坊</button>
-    <button class="tab" data-tab="ref" data-i18n="tabRef">关键词 / 基组 / 审计</button>
+    <button class="tab active" data-tab="campaign" data-i18n="tabCampaign">分子批量看板</button>
+    <button class="tab" data-tab="inspect" data-i18n="tabInspect">3D 结构与收敛曲线</button>
+    <button class="tab" data-tab="pp" data-i18n="tabPp">一键实跑 Multiwfn/VMD</button>
+    <button class="tab" data-tab="tools" data-i18n="tabTools">GJF 构建 · 体检 · 审计</button>
   </div>
 
-  <!-- TAB 1: DOCTOR -->
-  <div class="panel active" id="panel-doctor">
+  <!-- TAB 1: CAMPAIGN BATCH DASHBOARD (NEW HOME!) -->
+  <div class="panel active" id="panel-campaign">
     <div class="card">
       <h2>
-        <span data-i18n="docTitle">计算化学工具链与安全闸门雷达</span>
-        <button class="btn primary" id="btnRunDoctor" data-i18n="runDoctor">重新体检</button>
+        <span data-i18n="campTitle">计算目录批量扫描 &amp; 多分子对比总表</span>
+        <span class="muted">支持 .log / .out / .chk / .fchk / .png 自动关联</span>
       </h2>
-      <p class="muted" id="doctorSummary">正在探测 Gaussian 16、Multiwfn、VMD、RDKit、Open Babel 及伴生引擎...</p>
-      <div id="doctorTools"></div>
-      <div id="doctorCompanions" style="margin-top:10px;"></div>
-      <div id="doctorFixes" style="margin-top:10px;"></div>
-    </div>
-  </div>
-
-  <!-- TAB 2: GJF BUILDER -->
-  <div class="panel" id="panel-gjf">
-    <div class="card">
-      <h2>
-        <span data-i18n="gjfTitle">SMILES / XYZ → Gaussian 16 输入构建与校验</span>
-        <div class="row">
-          <button class="btn" id="btnSampleH2O">示例: H2O (XYZ)</button>
-          <button class="btn" id="btnSampleAnth">示例: 蒽 (SMILES)</button>
-        </div>
-      </h2>
-      <div class="grid-3">
-        <div>
-          <label data-i18n="jobName">任务名</label>
-          <input type="text" id="gjfJobName" value="molecule_opt" />
-        </div>
-        <div>
-          <label data-i18n="jobType">任务类型</label>
-          <select id="gjfJobType">
-            <option value="opt+freq">Opt + Freq (几何优化+频率)</option>
-            <option value="sp">SP (单点能)</option>
-            <option value="td">TD-DFT (激发态 + IOp 9/40=4)</option>
-            <option value="ts">TS (过渡态 Berny + Freq)</option>
-            <option value="s1_opt">S1 Opt (激发态优化)</option>
-            <option value="irc">IRC (反应坐标)</option>
-            <option value="nmr">NMR (GIAO 核磁)</option>
-          </select>
-        </div>
-        <div>
-          <label data-i18n="method">泛函 / 方法</label>
-          <select id="gjfMethod">
-            <option value="B3LYP">B3LYP</option>
-            <option value="wB97XD">wB97XD (OPV/CT推荐)</option>
-            <option value="CAM-B3LYP">CAM-B3LYP</option>
-            <option value="M062X">M062X</option>
-            <option value="PBE0">PBE0</option>
-            <option value="MP2">MP2</option>
-          </select>
-        </div>
-        <div>
-          <label data-i18n="basis">基组</label>
-          <select id="gjfBasis">
-            <option value="6-31G(d,p)">6-31G(d,p)</option>
-            <option value="def2-SVP">def2-SVP</option>
-            <option value="def2-TZVP">def2-TZVP</option>
-            <option value="6-311+G(d,p)">6-311+G(d,p)</option>
-            <option value="cc-pVTZ">cc-pVTZ</option>
-            <option value="lanl2dz">LANL2DZ</option>
-          </select>
-        </div>
-        <div>
-          <label data-i18n="dispersion">色散校正</label>
-          <select id="gjfDisp">
-            <option value="gd3bj">GD3BJ (推荐)</option>
-            <option value="gd3">GD3</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-        <div>
-          <label data-i18n="solvent">隐式溶剂</label>
-          <select id="gjfSolvent">
-            <option value="none:">Gas (气相)</option>
-            <option value="smd:chloroform">SMD Chloroform (氯仿)</option>
-            <option value="smd:chlorobenzene">SMD Chlorobenzene (氯苯)</option>
-            <option value="smd:dichloromethane">SMD DCM (二氯甲烷)</option>
-            <option value="pcm:water">PCM Water (水)</option>
-            <option value="smd:acetonitrile">SMD Acetonitrile (乙腈)</option>
-          </select>
-        </div>
-        <div>
-          <label>Charge / Mult</label>
-          <div class="row" style="flex-wrap:nowrap;">
-            <input type="number" id="gjfCharge" value="0" style="width:50%" />
-            <input type="number" id="gjfMult" value="1" min="1" style="width:50%" />
-          </div>
-        </div>
-        <div>
-          <label>%nproc / %mem</label>
-          <div class="row" style="flex-wrap:nowrap;">
-            <input type="number" id="gjfNproc" value="8" min="1" style="width:45%" />
-            <input type="text" id="gjfMem" value="8GB" style="width:55%" />
-          </div>
-        </div>
-        <div>
-          <label>额外关键词</label>
-          <input type="text" id="gjfExtra" placeholder="如 scf=xqc int=ultrafine" />
-        </div>
-      </div>
-
-      <div style="margin-top:10px;">
-        <label>SMILES（填写则走 RDKit ETKDGv3 + MMFF94s 构象寻优，留空则使用下方 XYZ）</label>
-        <input type="text" id="gjfSmiles" placeholder="例如: c1ccccc1 或 c1ccc2cc3ccccc3cc2c1" />
-      </div>
-      <div style="margin-top:8px;">
-        <label>XYZ 坐标（支持标准 XYZ 或纯 Element X Y Z 行）</label>
-        <textarea id="gjfXyz" placeholder="O  0.0000  0.0000  0.1173&#10;H  0.0000  0.7572 -0.4692&#10;H  0.0000 -0.7572 -0.4692"></textarea>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button class="btn primary" id="btnGenGjf" data-i18n="genGjf">生成并校验 .gjf</button>
-        <button class="btn" id="btnCopyGjf" data-i18n="copy">复制 .gjf</button>
-      </div>
-      <div id="gjfStatus" style="margin-top:8px;"></div>
-      <pre id="gjfPreview" style="display:none;"></pre>
-      <div class="row" id="gjfSaveRow" style="margin-top:8px; display:none;">
-        <input type="text" id="gjfSavePath" placeholder="保存路径（如 ./molecule_opt.gjf）" style="flex:1; min-width:220px;" />
-        <button class="btn" id="btnSaveGjf">写入文件</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 3: LOG PARSER & ERROR DOCTOR -->
-  <div class="panel" id="panel-log">
-    <div class="card">
-      <h2><span data-i18n="logTitle">Gaussian .log / .out 智能解析与报错诊断</span></h2>
       <div class="row">
-        <input type="text" id="logPath" placeholder="本地 .log / .out 文件路径（支持中英文路径）" style="flex:1; min-width:220px;" />
-        <button class="btn primary" id="btnParseLog">解析日志</button>
+        <input type="text" id="campFolder" placeholder="输入计算结果目录路径（如你的 Gaussian Log 目录）" style="flex:1; min-width:220px;" />
+        <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer;">
+          <input type="checkbox" id="campRecursive" checked /> 含子目录
+        </label>
+        <button class="btn primary" id="btnScanCampaign" data-i18n="scanBtn">扫描目录</button>
       </div>
-      <div style="margin-top:8px;">
-        <label>或直接粘贴日志 / 报错片段（如 l502 / l9999 / FormBX / 虚频）</label>
-        <textarea id="logSnippet" placeholder="粘贴 Gaussian 输出片段，或输入报错关键词如 Error termination in l502.exe"></textarea>
+      <div id="campStatus" class="muted" style="margin-top:8px;">输入任意包含 Gaussian .log / .out 的目录并点击「扫描目录」，1 秒汇总所有分子的 HOMO/LUMO/能隙/偶极/虚频并绘制能级对齐图。</div>
+
+      <div id="campKpis" class="grid-6" style="margin-top:10px; display:none;"></div>
+
+      <div id="campExportBar" class="row" style="margin-top:10px; display:none;">
+        <button class="btn primary" id="btnCopyCsv">复制 CSV (Excel/Origin)</button>
+        <button class="btn" id="btnCopyMd">复制 Markdown 论文表</button>
+        <button class="btn" id="btnSaveCsv">保存 campaign_summary.csv</button>
+        <button class="btn" id="btnCopyFailed">复制报错分子清单</button>
+        <input type="text" id="campFilter" placeholder="筛选分子名 / 方法..." style="width:160px;margin-left:auto;" />
+        <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer;">
+          <input type="checkbox" id="campOnlyIssues" /> 仅看异常
+        </label>
       </div>
-      <div class="row" style="margin-top:8px;">
-        <button class="btn" id="btnDiagnoseOnly">仅诊断报错文本</button>
-      </div>
-      <div id="logResult" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card" id="campEnergyCard" style="display:none;">
+      <h2>
+        <span>HOMO / LUMO 能级对齐对比图 (eV)</span>
+        <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-weight:500;">
+          <input type="checkbox" id="campOpvWindow" checked /> 聚焦有机光电区间 (-7.5 ~ -1.5 eV)
+        </label>
+      </h2>
+      <div class="muted">点击任意分子柱条可直接打开该分子的 3D 结构与收敛曲线。</div>
+      <div class="chart-wrap" id="campEnergySvg"></div>
+    </div>
+
+    <div class="card" id="campTableCard" style="display:none;">
+      <h2>
+        <span>多分子性质对比明细表</span>
+        <span id="campTableCount" class="muted"></span>
+      </h2>
+      <div class="table-wrap" id="campTableWrap"></div>
     </div>
   </div>
 
-  <!-- TAB 4: MULTIWFN / VMD POSTPROCESS STUDIO -->
+  <!-- TAB 2: 3D STRUCTURE + CONVERGENCE CURVE + GALLERY -->
+  <div class="panel" id="panel-inspect">
+    <div class="card">
+      <h2><span>单分子深度检视：交互式 3D 结构 · Opt 收敛曲线 · 渲染图廊</span></h2>
+      <div class="row">
+        <input type="text" id="inspPath" placeholder="本地 .log / .out / .gjf / .xyz 路径（也可从 Tab 1 表格一键跳转）" style="flex:1; min-width:220px;" />
+        <button class="btn primary" id="btnInspectMol">解析并渲染 3D</button>
+      </div>
+      <div id="inspMeta" class="muted" style="margin-top:6px;"></div>
+
+      <div class="grid-2" style="margin-top:10px;">
+        <div>
+          <div class="row-between" style="margin-bottom:6px;">
+            <strong id="mol3dTitle">3D 分子结构 (鼠标拖拽旋转 / 滚轮缩放)</strong>
+            <div class="row">
+              <label style="display:inline-flex;align-items:center;gap:3px;margin:0;cursor:pointer;">
+                <input type="checkbox" id="chkShowH" /> 显示 H
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:3px;margin:0;cursor:pointer;">
+                <input type="checkbox" id="chkShowDipole" checked /> 偶极箭头
+              </label>
+              <button class="btn sm" id="btnReset3d">复位</button>
+            </div>
+          </div>
+          <canvas id="molCanvas" width="480" height="280"></canvas>
+        </div>
+        <div>
+          <div class="row-between" style="margin-bottom:6px;">
+            <strong>几何优化收敛轨迹 (ΔE kcal/mol vs Step)</strong>
+            <span id="optStepsBadge" class="pill">-</span>
+          </div>
+          <div class="chart-wrap" id="optCurveSvg" style="min-height:280px;display:flex;align-items:center;justify-content:center;margin-top:0;">
+            <span class="muted">加载 .log / .out 后自动绘制优化收敛曲线</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="inspKpis" class="grid-6" style="margin-top:10px;"></div>
+      <div id="inspDiagnoses"></div>
+      <div id="inspGalleryWrap" style="margin-top:10px; display:none;">
+        <strong>同目录已渲染图廊</strong>
+        <div class="gallery" id="inspGallery"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: LIVE MULTIWFN / VMD POST-PROCESSING -->
   <div class="panel" id="panel-pp">
     <div class="card">
       <h2>
-        <span data-i18n="ppTitle">Multiwfn 3.8 + VMD 后处理配方工坊（16M 格点护栏）</span>
+        <span>一键真机后处理（formchk + Multiwfn 3.8 + VMD 无头渲染）</span>
         <span id="ppGuardBadge" class="pill ok">16M GUARD ACTIVE</span>
       </h2>
+      <div class="row" style="margin-bottom:8px;">
+        <input type="text" id="ppChkPath" placeholder="如需先把 .chk 转 .fchk，在此输入 .chk 路径" style="flex:1; min-width:200px;" />
+        <button class="btn" id="btnRunFormchk">一键 formchk (.chk → .fchk)</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="ppWfPath" placeholder="输入波函数文件路径 (.fchk / .fch / .wfn / .molden)" style="flex:1; min-width:220px;" />
+      </div>
+
       <div class="grid-3">
         <div>
-          <label>分析类型</label>
+          <label>后处理分析类型</label>
           <select id="ppKind">
-            <option value="esp">ESP 分子表面静电势 (BWR + 极值)</option>
+            <option value="mo_levels">MO 轨道能级总览 (秒出)</option>
+            <option value="mpp">MPP / SDP 分子平面性 (秒出)</option>
+            <option value="esp">ESP 静电势表面 (BWR + 极值)</option>
             <option value="orbitals">HOMO / LUMO 前线轨道</option>
             <option value="rdg">RDG / NCI 弱相互作用</option>
-            <option value="mpp">MPP / SDP 分子平面性</option>
-            <option value="mo_levels">MO 轨道能级总览</option>
           </select>
         </div>
         <div>
           <label>网格质量预设</label>
           <select id="ppGrid">
-            <option value="coarse">Coarse (~0.5M pts, 快速预览)</option>
+            <option value="coarse">Coarse (~0.5M pts, 极速)</option>
             <option value="medium" selected>Medium (~3.4M pts, 推荐)</option>
             <option value="fine">Fine (~13.8M pts, 论文级 &lt;16M)</option>
           </select>
         </div>
         <div>
-          <label>分子文件前缀 (stem)</label>
-          <input type="text" id="ppStem" value="molecule" />
-        </div>
-        <div>
-          <label>轨道序号 (orbitals)</label>
-          <input type="text" id="ppMo" value="h" placeholder="h / l / h-1 / 42" />
-        </div>
-        <div>
-          <label>ESP 色标范围 (a.u.)</label>
+          <label>轨道序号 / 自定义格点 (可选)</label>
           <div class="row" style="flex-wrap:nowrap;">
-            <input type="number" step="0.005" id="ppEspMin" value="-0.045" style="width:50%" />
-            <input type="number" step="0.005" id="ppEspMax" value="0.045" style="width:50%" />
+            <input type="text" id="ppMo" value="h" placeholder="h / l" style="width:40%" />
+            <input type="text" id="ppCustomGrid" placeholder="如 300,300,300" style="width:60%" />
           </div>
         </div>
-        <div>
-          <label>自定义格点检测 (可选 nx,ny,nz)</label>
-          <input type="text" id="ppCustomGrid" placeholder="留空用预设，如 300,300,300 测拦截" />
-        </div>
       </div>
+
       <div class="row" style="margin-top:10px;">
-        <button class="btn primary" id="btnGenPp">生成安全配方 &amp; VMD 脚本</button>
+        <button class="btn primary" id="btnRunPpLive">真机一键执行 Multiwfn (+ VMD)</button>
+        <button class="btn" id="btnGenPp">仅生成脚本预览 (Dry-Run)</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;margin:0;cursor:pointer;">
+          <input type="checkbox" id="ppRenderVmd" checked /> 自动调用 VMD 无头出图
+        </label>
       </div>
       <div id="ppOutput" style="margin-top:10px;"></div>
     </div>
   </div>
 
-  <!-- TAB 5: KEYWORDS, BASIS SETS & AUDIT -->
-  <div class="panel" id="panel-ref">
-    <div class="card">
-      <h2><span>Gaussian 关键词与报错速查</span></h2>
-      <div class="row">
-        <input type="text" id="kwQuery" placeholder="搜索如 l502 / scf / gd3bj / td / smd / 虚频" style="flex:1;" />
-        <button class="btn primary" id="btnKwSearch">查询关键词</button>
-      </div>
-      <div id="kwList" style="margin-top:8px;"></div>
-    </div>
-
-    <div class="card">
-      <h2><span>Basis Set Exchange (BSE) 基组库</span></h2>
-      <div class="row">
-        <input type="text" id="bseQuery" placeholder="搜索如 def2 / 6-311 / lanl2dz / sdd" style="flex:1;" />
-        <button class="btn primary" id="btnBseSearch">检索基组</button>
-      </div>
-      <div id="bseList" style="margin-top:8px;"></div>
-    </div>
-
+  <!-- TAB 4: GJF BUILDER, DOCTOR & AUDIT (COMPACT UTILITIES) -->
+  <div class="panel" id="panel-tools">
     <div class="card">
       <h2>
-        <span>安全审计账本 (Audit Ledger)</span>
-        <button class="btn" id="btnLoadAudit">刷新审计</button>
+        <span>SMILES / XYZ → Gaussian 16 输入构建与校验</span>
+        <div class="row">
+          <button class="btn sm" id="btnSampleH2O">示例: H2O</button>
+          <button class="btn sm" id="btnSampleAnth">示例: 蒽 TD-DFT</button>
+        </div>
       </h2>
-      <div id="auditList" class="muted">点击“刷新审计”查看近期计算操作与审批记录。</div>
+      <div class="grid-3">
+        <div><label>任务名</label><input type="text" id="gjfJobName" value="molecule_opt" /></div>
+        <div>
+          <label>任务类型</label>
+          <select id="gjfJobType">
+            <option value="opt+freq">Opt + Freq</option>
+            <option value="sp">SP (单点能)</option>
+            <option value="td">TD-DFT (+ IOp 9/40=4)</option>
+            <option value="ts">TS (过渡态 Berny)</option>
+            <option value="s1_opt">S1 Opt</option>
+            <option value="irc">IRC</option>
+            <option value="nmr">NMR (GIAO)</option>
+          </select>
+        </div>
+        <div>
+          <label>泛函 / 基组</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <select id="gjfMethod" style="width:50%"><option>B3LYP</option><option>wB97XD</option><option>CAM-B3LYP</option><option>M062X</option><option>PBE0</option></select>
+            <select id="gjfBasis" style="width:50%"><option>6-31G(d,p)</option><option>def2-SVP</option><option>def2-TZVP</option><option>6-311+G(d,p)</option><option>lanl2dz</option></select>
+          </div>
+        </div>
+        <div>
+          <label>色散 / 溶剂</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <select id="gjfDisp" style="width:45%"><option value="gd3bj">GD3BJ</option><option value="gd3">GD3</option><option value="none">None</option></select>
+            <select id="gjfSolvent" style="width:55%"><option value="none:">Gas</option><option value="smd:chloroform">SMD CHCl3</option><option value="smd:chlorobenzene">SMD CB</option><option value="pcm:water">PCM H2O</option></select>
+          </div>
+        </div>
+        <div>
+          <label>Charge / Mult / %nproc / %mem</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <input type="number" id="gjfCharge" value="0" style="width:22%" />
+            <input type="number" id="gjfMult" value="1" min="1" style="width:22%" />
+            <input type="number" id="gjfNproc" value="8" min="1" style="width:24%" />
+            <input type="text" id="gjfMem" value="8GB" style="width:32%" />
+          </div>
+        </div>
+        <div><label>SMILES (留空用下方 XYZ)</label><input type="text" id="gjfSmiles" placeholder="如 c1ccc2cc3ccccc3cc2c1" /></div>
+      </div>
+      <div style="margin-top:8px;"><textarea id="gjfXyz" placeholder="可选 XYZ 坐标 (Element X Y Z)"></textarea></div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn primary" id="btnGenGjf">生成并校验 .gjf</button>
+        <button class="btn" id="btnCopyGjf">复制 .gjf</button>
+        <input type="text" id="gjfSavePath" placeholder="保存路径 (.gjf)" style="flex:1;min-width:180px;" />
+        <button class="btn" id="btnSaveGjf">写入文件</button>
+      </div>
+      <div id="gjfStatus" style="margin-top:8px;"></div>
+      <pre id="gjfPreview" style="display:none;"></pre>
     </div>
+
+    <details id="doctorDetails">
+      <summary>环境体检雷达 (Gaussian / Multiwfn / VMD / RDKit / 伴生引擎)</summary>
+      <div class="row-between" style="margin:8px 0;">
+        <span class="muted" id="doctorSummary">展开查看或点击重新体检</span>
+        <button class="btn sm primary" id="btnRunDoctor">重新体检</button>
+      </div>
+      <div id="doctorTools"></div>
+      <div id="doctorCompanions" style="margin-top:8px;"></div>
+      <div id="doctorFixes" style="margin-top:8px;"></div>
+    </details>
+
+    <details>
+      <summary>关键词速查 · BSE 基组库 · 安全审计账本</summary>
+      <div class="row" style="margin-top:8px;">
+        <input type="text" id="kwQuery" placeholder="搜关键词/报错 如 l502 / l301 / gd3bj" style="flex:1;" />
+        <button class="btn sm primary" id="btnKwSearch">查关键词</button>
+        <input type="text" id="bseQuery" placeholder="搜基组 如 def2 / sdd" style="flex:1;" />
+        <button class="btn sm" id="btnBseSearch">查基组</button>
+        <button class="btn sm" id="btnLoadAudit">看审计</button>
+      </div>
+      <div id="refResults" style="margin-top:8px;"></div>
+    </details>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-const I18N = {
-  zh: {
-    refresh: '刷新体检', tabDoctor: '环境体检', tabGjf: '输入构建 (GJF)',
-    tabLog: '日志解析与诊断', tabPp: 'Multiwfn / VMD 工坊', tabRef: '关键词 / 基组 / 审计',
-    docTitle: '计算化学工具链与安全闸门雷达', runDoctor: '重新体检',
-    gjfTitle: 'SMILES / XYZ → Gaussian 16 输入构建与校验', genGjf: '生成并校验 .gjf',
-    logTitle: 'Gaussian .log / .out 智能解析与报错诊断',
-    ppTitle: 'Multiwfn 3.8 + VMD 后处理配方工坊（16M 格点护栏）', copy: '复制 .gjf'
-  },
-  en: {
-    refresh: 'Refresh', tabDoctor: 'Env Doctor', tabGjf: 'GJF Builder',
-    tabLog: 'Log & Error', tabPp: 'Multiwfn / VMD', tabRef: 'Ref & Audit',
-    docTitle: 'QuantChem Toolchain & Safety Gate Radar', runDoctor: 'Run Doctor',
-    gjfTitle: 'SMILES / XYZ -> Gaussian 16 Input Builder & Validator', genGjf: 'Generate & Validate .gjf',
-    logTitle: 'Gaussian .log / .out Parser & Link-Error Doctor',
-    ppTitle: 'Multiwfn 3.8 + VMD Recipe Studio (16M Grid Guard)', copy: 'Copy .gjf'
-  }
-};
+// === Safe Copy Registry (Zero inline onclick string-escaping bugs!) ===
+const copyRegistry = [];
+function registerCopy(text) {
+  const idx = copyRegistry.length;
+  copyRegistry.push(String(text ?? ''));
+  return idx;
+}
+function copyBtnHtml(text, label = '复制') {
+  return '<button class="btn sm" type="button" data-copy-id="' + registerCopy(text) + '">' + esc(label) + '</button>';
+}
+
 let lang = 'zh';
+let lastCampaign = null;
 let lastGjfText = '';
+let molState = { atoms: [], bonds: [], dipole: null, rx: 0.35, ry: 0.55, zoom: 1.0, dragging: false, lx: 0, ly: 0 };
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -415,10 +446,6 @@ function showToast(msg) {
   t.style.display = 'block';
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
-}
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 async function apiPost(path, payload = {}) {
@@ -457,91 +484,528 @@ async function copyText(text) {
   if (res.ok) {
     showToast(lang === 'zh' ? '已通过系统剪贴板复制' : 'Copied via OS clipboard');
   } else {
-    showToast(lang === 'zh' ? '复制失败，请手动选中' : 'Copy failed — please select manually');
+    showToast(lang === 'zh' ? '复制失败: ' + (res.error || 'unknown') : 'Copy failed');
   }
 }
 
-function applyLang() {
-  const dict = I18N[lang];
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const k = el.getAttribute('data-i18n');
-    if (dict[k]) el.textContent = dict[k];
-  });
-}
-
-document.getElementById('btnLang').addEventListener('click', () => {
-  lang = lang === 'zh' ? 'en' : 'zh';
-  applyLang();
-});
-
-document.querySelectorAll('.tab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
-  });
-});
-
-async function loadDoctor() {
-  const sumEl = document.getElementById('doctorSummary');
-  const toolsEl = document.getElementById('doctorTools');
-  const compEl = document.getElementById('doctorCompanions');
-  const fixEl = document.getElementById('doctorFixes');
-  sumEl.textContent = lang === 'zh' ? '正在执行跨平台工具链体检...' : 'Running cross-platform toolchain doctor...';
-
-  const res = await apiPost('/api/doctor', {});
-  if (!res.ok) {
-    sumEl.textContent = 'Doctor Error: ' + (res.error || 'unknown');
+// Single delegated click handler for all dynamic copy & action buttons
+document.addEventListener('click', ev => {
+  const copyEl = ev.target.closest('[data-copy-id]');
+  if (copyEl) {
+    const idx = Number(copyEl.dataset.copyId);
+    if (Number.isInteger(idx) && idx >= 0 && idx < copyRegistry.length) {
+      copyText(copyRegistry[idx]);
+    }
     return;
   }
-  const rep = res.report || {};
-  const gate2 = rep.security_gates?.layer_2_host_execution_gate || {};
-  const gatePill = document.getElementById('execGatePill');
-  if (gate2.GAUSSIAN_ALLOW_REAL_EXECUTION) {
-    gatePill.textContent = 'REAL EXEC ARMED';
-    gatePill.className = 'pill warn';
-  } else {
-    gatePill.textContent = 'SAFE READ-ONLY';
-    gatePill.className = 'pill ok';
+  const inspectEl = ev.target.closest('[data-inspect-path]');
+  if (inspectEl) {
+    openMoleculeInspector(inspectEl.dataset.inspectPath);
+    return;
+  }
+  const formchkEl = ev.target.closest('[data-formchk-path]');
+  if (formchkEl) {
+    runFormchkQuick(formchkEl.dataset.formchkPath);
+    return;
+  }
+  const ppEl = ev.target.closest('[data-pp-path]');
+  if (ppEl) {
+    document.getElementById('ppWfPath').value = ppEl.dataset.ppPath;
+    switchTab('pp');
+  }
+});
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+const I18N = {
+  zh: { tabCampaign: '分子批量看板', tabInspect: '3D 结构与收敛曲线', tabPp: '一键实跑 Multiwfn/VMD', tabTools: 'GJF 构建 · 体检 · 审计', campTitle: '计算目录批量扫描 & 多分子对比总表', scanBtn: '扫描目录' },
+  en: { tabCampaign: 'Campaign Board', tabInspect: '3D & Convergence', tabPp: 'Run Multiwfn/VMD', tabTools: 'GJF · Doctor · Audit', campTitle: 'Batch Folder Scanner & Multi-Molecule Comparison', scanBtn: 'Scan Folder' }
+};
+document.getElementById('btnLang').addEventListener('click', () => {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  const d = I18N[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (d[el.dataset.i18n]) el.textContent = d[el.dataset.i18n]; });
+});
+
+// ================= TAB 1: CAMPAIGN DASHBOARD =================
+try {
+  const saved = localStorage.getItem('qc_last_folder');
+  if (saved) document.getElementById('campFolder').value = saved;
+} catch {}
+
+async function scanCampaign() {
+  const folder = document.getElementById('campFolder').value.trim();
+  const statusEl = document.getElementById('campStatus');
+  if (!folder) {
+    statusEl.textContent = '请先输入包含 Gaussian .log / .out 的文件夹路径。';
+    return;
+  }
+  try { localStorage.setItem('qc_last_folder', folder); } catch {}
+  statusEl.textContent = '正在扫描并解析全部 Gaussian 输出文件...';
+  const res = await apiPost('/api/campaign/scan', {
+    folderPath: folder,
+    recursive: document.getElementById('campRecursive').checked,
+    maxFiles: 120,
+  });
+  if (!res.ok) {
+    statusEl.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
+    return;
+  }
+  lastCampaign = res;
+  const s = res.summary || {};
+  statusEl.textContent = '已扫描 ' + esc(res.folder) + ' · 识别到 ' + s.total + ' 个 Gaussian 分子' +
+    (res.skipped_non_gaussian ? ('（已自动跳过 ' + res.skipped_non_gaussian + ' 个非 Gaussian 日志）') : '');
+
+  const kpis = document.getElementById('campKpis');
+  kpis.style.display = 'grid';
+  kpis.innerHTML = [
+    ['总分子数', s.total, ''],
+    ['正常收敛', s.normal, 'color:var(--qc-ok)'],
+    ['报错待修', s.failed, s.failed ? 'color:var(--qc-err)' : ''],
+    ['含虚频', s.imag_warning, s.imag_warning ? 'color:var(--qc-warn)' : ''],
+    ['已有 .fchk', s.has_fchk, 'color:var(--qc-accent)'],
+    ['缺 .fchk', s.missing_fchk, ''],
+  ].map(([k, v, st]) => '<div class="kpi"><div class="kpi-label">' + k + '</div><div class="kpi-val" style="' + st + '">' + v + '</div></div>').join('');
+
+  document.getElementById('campExportBar').style.display = 'flex';
+  renderEnergyChart();
+  renderCampaignTable();
+}
+
+document.getElementById('btnScanCampaign').addEventListener('click', scanCampaign);
+document.getElementById('campFilter').addEventListener('input', renderCampaignTable);
+document.getElementById('campOnlyIssues').addEventListener('change', renderCampaignTable);
+document.getElementById('campOpvWindow').addEventListener('change', renderEnergyChart);
+
+document.getElementById('btnCopyCsv').addEventListener('click', () => {
+  if (lastCampaign?.csv_text) copyText(lastCampaign.csv_text);
+});
+document.getElementById('btnCopyMd').addEventListener('click', () => {
+  if (lastCampaign?.markdown_table) copyText(lastCampaign.markdown_table);
+});
+document.getElementById('btnSaveCsv').addEventListener('click', async () => {
+  if (!lastCampaign?.csv_text) return;
+  const sep = lastCampaign.folder.includes('\\\\') ? '\\\\' : '/';
+  const outPath = lastCampaign.folder.replace(/[/\\\\]+$/, '') + sep + 'campaign_summary.csv';
+  const r = await apiPost('/api/campaign/save-csv', { outputPath: outPath, content: lastCampaign.csv_text });
+  showToast(r.ok ? ('已导出: ' + r.savedPath) : ('导出失败: ' + r.error));
+});
+document.getElementById('btnCopyFailed').addEventListener('click', () => {
+  if (!lastCampaign?.molecules) return;
+  const bad = lastCampaign.molecules.filter(m => !m.normal_termination || m.imag_count > 0);
+  if (!bad.length) { showToast('当前目录没有报错或虚频分子！'); return; }
+  const text = '请帮我批量分析并修复以下 Gaussian 异常任务：\\n' + bad.map(m =>
+    '- ' + m.stem + ' (' + m.log_path + '): ' + (m.normal_termination ? ('含 ' + m.imag_count + ' 个虚频') : (m.error_message || 'Abnormal termination'))
+  ).join('\\n');
+  copyText(text);
+});
+
+function renderEnergyChart() {
+  const card = document.getElementById('campEnergyCard');
+  const wrap = document.getElementById('campEnergySvg');
+  if (!lastCampaign?.molecules) { card.style.display = 'none'; return; }
+  const opvOnly = document.getElementById('campOpvWindow').checked;
+  let items = lastCampaign.molecules.filter(m => m.homo_ev != null && m.lumo_ev != null);
+  if (opvOnly) {
+    const filtered = items.filter(m => m.homo_ev >= -8.0 && m.lumo_ev <= -1.0);
+    if (filtered.length) items = filtered;
+  }
+  if (!items.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+
+  const colW = 76;
+  const padL = 44, padR = 16, padT = 22, padB = 46;
+  const h = 230;
+  const plotH = h - padT - padB;
+  const w = Math.max(520, padL + padR + items.length * colW);
+
+  let yMax = Math.ceil(Math.max(...items.map(m => m.lumo_ev)) + 0.5);
+  let yMin = Math.floor(Math.min(...items.map(m => m.homo_ev)) - 0.5);
+  if (yMax <= yMin) { yMax = -1; yMin = -7; }
+  const mapY = v => padT + ((yMax - v) / (yMax - yMin)) * plotH;
+
+  let svg = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg" style="display:block;">';
+  const steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const v = yMin + (i / steps) * (yMax - yMin);
+    const y = mapY(v).toFixed(1);
+    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="rgba(148,163,184,0.22)" stroke-dasharray="3,3"/>';
+    svg += '<text x="' + (padL - 6) + '" y="' + (Number(y) + 4) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + v.toFixed(1) + '</text>';
   }
 
-  const plat = rep.platform || {};
-  const sum = rep.summary || {};
-  sumEl.textContent = (plat.system || '') + ' ' + (plat.machine || '') + ' · Python ' + (plat.python_version || '') +
-    ' · Service v' + (rep.server_version || '${SUITE_VERSION}') +
-    ' · Checks: ' + (sum.pass ?? 0) + ' pass / ' + (sum.warn ?? 0) + ' warn / ' + (sum.fail ?? 0) + ' fail';
+  items.forEach((m, idx) => {
+    const cx = padL + idx * colW + colW / 2;
+    const x0 = cx - 22;
+    const yH = mapY(m.homo_ev);
+    const yL = mapY(m.lumo_ev);
+    const yMid = (yH + yL) / 2;
+    svg += '<g style="cursor:pointer;" data-inspect-path="' + esc(m.log_path) + '">';
+    svg += '<rect x="' + x0 + '" y="' + yL.toFixed(1) + '" width="44" height="' + Math.max(2, yH - yL).toFixed(1) + '" fill="rgba(56,189,248,0.13)" rx="3"/>';
+    svg += '<line x1="' + x0 + '" y1="' + yL.toFixed(1) + '" x2="' + (x0 + 44) + '" y2="' + yL.toFixed(1) + '" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>';
+    svg += '<line x1="' + x0 + '" y1="' + yH.toFixed(1) + '" x2="' + (x0 + 44) + '" y2="' + yH.toFixed(1) + '" stroke="#34d399" stroke-width="3.2" stroke-linecap="round"/>';
+    svg += '<text x="' + cx + '" y="' + (yL - 5).toFixed(1) + '" fill="#7dd3fc" font-size="9.5" text-anchor="middle">' + m.lumo_ev.toFixed(2) + '</text>';
+    svg += '<text x="' + cx + '" y="' + (yH + 12).toFixed(1) + '" fill="#6ee7b7" font-size="9.5" text-anchor="middle">' + m.homo_ev.toFixed(2) + '</text>';
+    svg += '<text x="' + cx + '" y="' + (yMid + 3).toFixed(1) + '" fill="#e2e8f0" font-size="9" text-anchor="middle">' + m.gap_ev.toFixed(2) + 'eV</text>';
+    const label = m.stem.length > 10 ? m.stem.slice(0, 9) + '…' : m.stem;
+    svg += '<text x="' + cx + '" y="' + (h - 14) + '" fill="#cbd5e1" font-size="10" text-anchor="middle">' + esc(label) + '</text>';
+    svg += '</g>';
+  });
+  svg += '</svg>';
+  wrap.innerHTML = svg;
+}
 
-  const execs = rep.executables || {};
-  const pkgs = rep.python_packages || {};
-  const execRows = Object.entries(execs).map(([k, v]) => {
-    const ok = Boolean(v?.found && v?.executable !== false);
-    const detail = [v?.version || v?.version_hint || v?.hint || '', v?.path || ''].filter(Boolean).join(' · ') || (ok ? 'ready' : 'not detected');
-    return '<div class="tool-row"><div><strong>' + esc(k) + '</strong><div class="muted">' + esc(detail) + '</div></div><span class="pill ' + (ok ? 'ok' : 'warn') + '">' + (ok ? 'READY' : 'MISSING') + '</span></div>';
-  }).join('');
-  const pkgPills = '<div class="muted" style="margin:8px 0 4px;">Python 科研依赖:</div><div class="row">' +
-    Object.entries(pkgs).map(([k, v]) => '<span class="pill ' + (v?.installed ? 'ok' : 'warn') + '">' + esc(k) + (v?.version && v.version !== 'installed' ? ' ' + esc(v.version) : '') + '</span>').join('') + '</div>';
-  toolsEl.innerHTML = execRows + pkgPills;
+function renderCampaignTable() {
+  const card = document.getElementById('campTableCard');
+  const wrap = document.getElementById('campTableWrap');
+  if (!lastCampaign?.molecules) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  const q = document.getElementById('campFilter').value.trim().toLowerCase();
+  const onlyIssues = document.getElementById('campOnlyIssues').checked;
 
-  const comps = rep.companions || {};
-  compEl.innerHTML = '<div class="muted" style="margin-bottom:6px;">伴生计算引擎探测 (PATH 自动发现):</div><div class="row">' +
-    Object.entries(comps).map(([k, v]) => '<span class="pill ' + (v.found ? 'ok' : '') + '">' + esc(k.toUpperCase()) + ': ' + (v.found ? 'FOUND' : 'N/A') + '</span>').join('') + '</div>';
+  const rows = lastCampaign.molecules.filter(m => {
+    if (onlyIssues && m.normal_termination && m.imag_count === 0) return false;
+    if (q && !(m.stem.toLowerCase().includes(q) || String(m.method || '').toLowerCase().includes(q) || String(m.basis || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  document.getElementById('campTableCount').textContent = '显示 ' + rows.length + ' / ' + lastCampaign.molecules.length;
 
-  const checks = (rep.checks || []).filter(c => c.status !== 'pass' || c.remediation_cmd);
-  if (checks.length) {
-    fixEl.innerHTML = '<div class="diag-box"><strong>检查提示与修复命令:</strong>' + checks.map(c => {
-      const cmd = c.remediation_cmd || '';
-      return '<div style="margin-top:6px;"><div><span class="pill ' + (c.status === 'fail' ? 'err' : 'warn') + '">' + esc(String(c.status || '').toUpperCase()) + '</span> ' + esc(c.summary || '') + '</div>' +
-        (cmd ? '<div class="row-between" style="margin-top:4px;"><code style="font-size:11.5px;word-break:break-all;">' + esc(cmd) + '</code><button class="btn" onclick="copyText(' + JSON.stringify(cmd) + ')">复制</button></div>' : '') + '</div>';
-    }).join('') + '</div>';
-  } else {
-    fixEl.innerHTML = '';
+  wrap.innerHTML = '<table><thead><tr>' +
+    '<th>分子</th><th>状态</th><th>方法/基组</th><th>HOMO (eV)</th><th>LUMO (eV)</th><th>Gap</th><th>偶极 (D)</th><th>虚频</th><th>产物</th><th>操作</th>' +
+    '</tr></thead><tbody>' +
+    rows.map(m => {
+      const st = !m.normal_termination
+        ? '<span class="pill err">ERR</span>'
+        : (m.imag_count > 0 ? '<span class="pill warn">IMAG ' + m.imag_count + '</span>' : '<span class="pill ok">OK</span>');
+      const mb = [m.method, m.basis].filter(Boolean).join('/') || '-';
+      const assets = [
+        m.has_fchk ? '<span class="pill ok">fchk</span>' : '',
+        m.has_chk && !m.has_fchk ? '<span class="pill warn">chk</span>' : '',
+        m.images?.length ? '<span class="pill">' + m.images.length + ' 图</span>' : '',
+      ].filter(Boolean).join(' ') || '<span class="muted">仅 log</span>';
+      const actions = '<button class="btn sm primary" data-inspect-path="' + esc(m.log_path) + '">3D/曲线</button> ' +
+        (m.has_chk && !m.has_fchk ? '<button class="btn sm" data-formchk-path="' + esc(m.chk_path) + '">转fchk</button> ' : '') +
+        (m.has_fchk ? '<button class="btn sm" data-pp-path="' + esc(m.fchk_path) + '">后处理</button>' : '');
+      return '<tr>' +
+        '<td><strong>' + esc(m.stem) + '</strong></td>' +
+        '<td>' + st + '</td>' +
+        '<td class="muted">' + esc(mb) + '</td>' +
+        '<td>' + (m.homo_ev != null ? m.homo_ev.toFixed(3) : '-') + '</td>' +
+        '<td>' + (m.lumo_ev != null ? m.lumo_ev.toFixed(3) : '-') + '</td>' +
+        '<td>' + (m.gap_ev != null ? m.gap_ev.toFixed(3) : '-') + '</td>' +
+        '<td>' + (m.dipole_debye != null ? m.dipole_debye.toFixed(3) : '-') + '</td>' +
+        '<td>' + m.imag_count + '</td>' +
+        '<td>' + assets + '</td>' +
+        '<td>' + actions + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+// ================= TAB 2: 3D VIEWER + OPT CONVERGENCE + GALLERY =================
+const CPK = {
+  C: ['#64748b', 6.5], H: ['#f8fafc', 3.6], N: ['#3b82f6', 6.2], O: ['#ef4444', 6.0],
+  S: ['#eab308', 7.4], F: ['#22d3ee', 5.8], Cl: ['#22c55e', 7.2], Br: ['#b91c1c', 7.8],
+  I: ['#a855f7', 8.4], P: ['#f97316', 7.2], B: ['#f472b6', 6.4], Si: ['#94a3b8', 7.6],
+};
+
+function draw3DMolecule() {
+  const canvas = document.getElementById('molCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const atoms = molState.atoms || [];
+  if (!atoms.length) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('无三维坐标（请选择 .log / .out / .gjf / .xyz 文件）', W / 2, H / 2);
+    return;
+  }
+  const showH = document.getElementById('chkShowH').checked;
+  const showDip = document.getElementById('chkShowDipole').checked;
+
+  // Center coordinates
+  let cx = 0, cy = 0, cz = 0;
+  for (const a of atoms) { cx += a.x; cy += a.y; cz += a.z; }
+  cx /= atoms.length; cy /= atoms.length; cz /= atoms.length;
+
+  let maxR = 1;
+  const centered = atoms.map(a => {
+    const x = a.x - cx, y = a.y - cy, z = a.z - cz;
+    const r = Math.hypot(x, y, z);
+    if (r > maxR) maxR = r;
+    return { element: a.element, x, y, z };
+  });
+
+  const cosX = Math.cos(molState.rx), sinX = Math.sin(molState.rx);
+  const cosY = Math.cos(molState.ry), sinY = Math.sin(molState.ry);
+  const scale = (Math.min(W, H) * 0.41 / maxR) * molState.zoom;
+
+  const proj = centered.map((a, idx) => {
+    const x1 = a.x * cosY + a.z * sinY;
+    const z1 = -a.x * sinY + a.z * cosY;
+    const y2 = a.y * cosX - z1 * sinX;
+    const z2 = a.y * sinX + z1 * cosX;
+    const persp = 1 + z2 / (maxR * 4.5);
+    return {
+      idx, element: a.element,
+      sx: W / 2 + x1 * scale * persp,
+      sy: H / 2 - y2 * scale * persp,
+      z: z2,
+      persp,
+    };
+  });
+
+  // Draw bonds first (sorted back-to-front)
+  const bonds = (molState.bonds || []).filter(([i, j]) => showH || (atoms[i].element !== 'H' && atoms[j].element !== 'H'));
+  bonds.sort((b1, b2) => (proj[b1[0]].z + proj[b1[1]].z) - (proj[b2[0]].z + proj[b2[1]].z));
+  ctx.lineWidth = 2.0;
+  for (const [i, j] of bonds) {
+    const p1 = proj[i], p2 = proj[j];
+    const alpha = Math.max(0.28, Math.min(0.92, 0.62 + ((p1.z + p2.z) / (4 * maxR))));
+    ctx.strokeStyle = 'rgba(148,163,184,' + alpha.toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+  }
+
+  // Draw atoms sorted back-to-front
+  const drawAtoms = proj.filter(p => showH || p.element !== 'H').sort((a, b) => a.z - b.z);
+  for (const p of drawAtoms) {
+    const [col, baseR] = CPK[p.element] || ['#38bdf8', 6.0];
+    const r = Math.max(2.2, baseR * Math.min(1.3, molState.zoom * 0.85) * p.persp);
+    ctx.beginPath();
+    ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,0.75)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+
+  // Optional dipole arrow
+  if (showDip && molState.dipole && molState.dipole.tot > 0.05) {
+    const d = molState.dipole;
+    const norm = Math.hypot(d.x, d.y, d.z) || 1;
+    const len = maxR * 0.65;
+    const dx = (d.x / norm) * len, dy = (d.y / norm) * len, dz = (d.z / norm) * len;
+    const x1 = dx * cosY + dz * sinY;
+    const z1 = -dx * sinY + dz * cosY;
+    const y2 = dy * cosX - z1 * sinX;
+    const ex = W / 2 + x1 * scale, ey = H / 2 - y2 * scale;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, H / 2);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('μ=' + d.tot.toFixed(2) + 'D', ex + 8, ey - 4);
   }
 }
 
-document.getElementById('btnRunDoctor').addEventListener('click', loadDoctor);
-document.getElementById('btnRefresh').addEventListener('click', loadDoctor);
+const molCanvas = document.getElementById('molCanvas');
+molCanvas.addEventListener('mousedown', e => { molState.dragging = true; molState.lx = e.clientX; molState.ly = e.clientY; });
+window.addEventListener('mouseup', () => { molState.dragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!molState.dragging) return;
+  molState.ry += (e.clientX - molState.lx) * 0.012;
+  molState.rx += (e.clientY - molState.ly) * 0.012;
+  molState.lx = e.clientX; molState.ly = e.clientY;
+  draw3DMolecule();
+});
+molCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  molState.zoom = Math.max(0.35, Math.min(3.5, molState.zoom * (e.deltaY < 0 ? 1.12 : 0.9)));
+  draw3DMolecule();
+}, { passive: false });
+document.getElementById('chkShowH').addEventListener('change', draw3DMolecule);
+document.getElementById('chkShowDipole').addEventListener('change', draw3DMolecule);
+document.getElementById('btnReset3d').addEventListener('click', () => { molState.rx = 0.35; molState.ry = 0.55; molState.zoom = 1.0; draw3DMolecule(); });
 
+function renderOptCurve(steps) {
+  const wrap = document.getElementById('optCurveSvg');
+  const badge = document.getElementById('optStepsBadge');
+  if (!steps || !steps.length) {
+    badge.textContent = '0 steps';
+    wrap.innerHTML = '<span class="muted">该文件不含多步 SCF/优化能量轨迹</span>';
+    return;
+  }
+  badge.textContent = steps.length + ' steps';
+  const w = 440, h = 250, padL = 48, padR = 18, padT = 18, padB = 32;
+  const maxE = Math.max(0.1, ...steps.map(s => s.rel_kcal));
+  const mapX = i => padL + (steps.length === 1 ? (w - padL - padR) / 2 : (i / (steps.length - 1)) * (w - padL - padR));
+  const mapY = e => padT + (1 - e / maxE) * (h - padT - padB);
+
+  const pts = steps.map((s, i) => mapX(i).toFixed(1) + ',' + mapY(s.rel_kcal).toFixed(1)).join(' ');
+  let svg = '<svg width="100%" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">';
+  for (let k = 0; k <= 4; k++) {
+    const val = (maxE * k) / 4;
+    const y = mapY(val).toFixed(1);
+    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3,3"/>';
+    svg += '<text x="' + (padL - 5) + '" y="' + (Number(y) + 4) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + val.toFixed(1) + '</text>';
+  }
+  svg += '<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="' + pts + '"/>';
+  steps.forEach((s, i) => {
+    const cx = mapX(i).toFixed(1), cy = mapY(s.rel_kcal).toFixed(1);
+    const col = s.max_force_ok ? '#34d399' : '#38bdf8';
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="3" fill="' + col + '"><title>Step ' + s.step + ': ΔE=' + s.rel_kcal + ' kcal/mol, E=' + s.energy_au + ' a.u.</title></circle>';
+  });
+  svg += '<text x="' + (w / 2) + '" y="' + (h - 8) + '" fill="#94a3b8" font-size="10" text-anchor="middle">Step 1 → ' + steps.length + ' (E_min = ' + Math.min(...steps.map(s => s.energy_au)).toFixed(5) + ' a.u.)</text>';
+  svg += '</svg>';
+  wrap.innerHTML = svg;
+}
+
+async function openMoleculeInspector(filePath) {
+  document.getElementById('inspPath').value = filePath;
+  switchTab('inspect');
+  const meta = document.getElementById('inspMeta');
+  meta.textContent = '正在提取 3D 坐标、键连、收敛轨迹与渲染图...';
+  const res = await apiPost('/api/molecule/inspect', { filePath });
+  if (!res.ok) {
+    meta.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
+    return;
+  }
+  const d = res.detail;
+  const p = d.parsed || {};
+  meta.textContent = d.stem + ' · 分子式 ' + (d.formula || '-') + ' · ' + d.atom_count + ' atoms / ' + (d.bonds?.length || 0) + ' bonds';
+  document.getElementById('mol3dTitle').textContent = d.stem + ' (' + (d.formula || '-') + ')';
+
+  molState.atoms = d.atoms || [];
+  molState.bonds = d.bonds || [];
+  molState.dipole = d.dipole_vector || null;
+  molState.rx = 0.35; molState.ry = 0.55; molState.zoom = 1.0;
+  // Auto-hide hydrogens for large molecules (>60 atoms) for crisp conjugated backbone view
+  document.getElementById('chkShowH').checked = molState.atoms.length <= 60;
+  draw3DMolecule();
+  renderOptCurve(d.opt_curve || []);
+
+  const imagCount = (p.imaginary_frequencies || []).length;
+  document.getElementById('inspKpis').innerHTML = [
+    ['状态', p.normal_termination ? 'Normal' : (p.error_message ? 'Error' : 'Parsed'), p.normal_termination ? 'color:var(--qc-ok)' : 'color:var(--qc-err)'],
+    ['方法/基组', [p.method, p.basis].filter(Boolean).join('/') || '-', ''],
+    ['最终能量', p.final_energy != null ? p.final_energy.toFixed(6) : '-', ''],
+    ['HOMO / LUMO', (p.homo_energy_ev != null ? p.homo_energy_ev.toFixed(3) : '-') + ' / ' + (p.lumo_energy_ev != null ? p.lumo_energy_ev.toFixed(3) : '-'), ''],
+    ['能隙 Gap', p.homo_lumo_gap_ev != null ? p.homo_lumo_gap_ev.toFixed(3) + ' eV' : '-', 'color:var(--qc-accent)'],
+    ['偶极 / 虚频', (p.dipole_moment != null ? p.dipole_moment.toFixed(2) + 'D' : '-') + ' · ' + imagCount + ' 虚频', ''],
+  ].map(([k, v, st]) => '<div class="kpi"><div class="kpi-label">' + k + '</div><div class="kpi-val" style="' + st + '">' + esc(v) + '</div></div>').join('');
+
+  const diagEl = document.getElementById('inspDiagnoses');
+  if (d.diagnoses?.length) {
+    diagEl.innerHTML = d.diagnoses.map(x =>
+      '<div class="diag-box err"><div class="row-between"><strong>' + esc(x.error) + ' — ' + esc(x.description) + '</strong>' +
+      (x.solution ? copyBtnHtml(x.solution, '复制修复路线') : '') +
+      '</div><div style="margin-top:4px;"><code>' + esc(x.solution || '') + '</code></div><div class="muted">' + esc(x.notes || '') + '</div></div>'
+    ).join('');
+  } else {
+    diagEl.innerHTML = '';
+  }
+
+  const galWrap = document.getElementById('inspGalleryWrap');
+  const gal = document.getElementById('inspGallery');
+  if (d.images?.length) {
+    galWrap.style.display = 'block';
+    gal.innerHTML = '<span class="muted">正在加载 ' + d.images.length + ' 张渲染图...</span>';
+    const loaded = await Promise.all(d.images.slice(0, 8).map(imgPath => apiPost('/api/image/read', { filePath: imgPath })));
+    gal.innerHTML = loaded.filter(x => x.ok).map(x =>
+      '<div class="gallery-item"><img src="' + x.dataUrl + '" alt="' + esc(x.name) + '" /><div class="muted">' + esc(x.name) + '</div></div>'
+    ).join('') || '<span class="muted">无可预览图片</span>';
+  } else {
+    galWrap.style.display = 'none';
+  }
+}
+
+document.getElementById('btnInspectMol').addEventListener('click', () => {
+  const p = document.getElementById('inspPath').value.trim();
+  if (p) openMoleculeInspector(p);
+});
+
+// ================= TAB 3: LIVE MULTIWFN / VMD =================
+async function runFormchkQuick(chkPath) {
+  showToast('正在运行 formchk 转换 .chk → .fchk ...');
+  const res = await apiPost('/api/postprocess/formchk', { chkPath });
+  if (res.ok) {
+    showToast('转换成功 (' + res.elapsedSec + 's): ' + res.fchkPath);
+    document.getElementById('ppWfPath').value = res.fchkPath;
+    if (lastCampaign) scanCampaign();
+  } else {
+    showToast('formchk 失败: ' + res.error);
+  }
+}
+
+document.getElementById('btnRunFormchk').addEventListener('click', () => {
+  const p = document.getElementById('ppChkPath').value.trim();
+  if (p) runFormchkQuick(p);
+});
+
+function buildPpPayload() {
+  const payload = {
+    filePath: document.getElementById('ppWfPath').value.trim(),
+    kind: document.getElementById('ppKind').value,
+    grid: document.getElementById('ppGrid').value,
+    moIndex: document.getElementById('ppMo').value.trim() || 'h',
+    renderVmd: document.getElementById('ppRenderVmd').checked,
+  };
+  const customRaw = document.getElementById('ppCustomGrid').value.trim();
+  if (customRaw) {
+    const parts = customRaw.split(/[,\\sx×]+/).map(Number).filter(n => Number.isFinite(n));
+    if (parts.length === 3) { payload.nx = parts[0]; payload.ny = parts[1]; payload.nz = parts[2]; }
+  }
+  return payload;
+}
+
+document.getElementById('btnRunPpLive').addEventListener('click', async () => {
+  const outEl = document.getElementById('ppOutput');
+  outEl.innerHTML = '<span class="muted">正在本机安全执行 Multiwfn (+ VMD)... 16M 格点护栏已启用</span>';
+  const res = await apiPost('/api/postprocess/run', buildPpPayload());
+  if (!res.ok) {
+    outEl.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
+    return;
+  }
+  const m = res.metrics || {};
+  const metricCards = Object.entries(m).map(([k, v]) => '<div class="kpi"><div class="kpi-label">' + esc(k) + '</div><div class="kpi-val">' + esc(v) + '</div></div>').join('');
+  let imgHtml = '';
+  if (res.images?.length) {
+    const loaded = await Promise.all(res.images.slice(0, 6).map(p => apiPost('/api/image/read', { filePath: p })));
+    imgHtml = '<div class="gallery">' + loaded.filter(x => x.ok).map(x =>
+      '<div class="gallery-item"><img src="' + x.dataUrl + '" /><div class="muted">' + esc(x.name) + '</div></div>'
+    ).join('') + '</div>';
+  }
+  outEl.innerHTML = '<div class="row" style="margin-bottom:8px;"><span class="pill ok">完成 (' + res.elapsedSec + 's)</span><span class="pill">VMD: ' + esc(res.vmdStatus) + '</span><span class="muted">输出目录: ' + esc(res.outDir) + '</span></div>' +
+    (metricCards ? '<div class="grid-6">' + metricCards + '</div>' : '') +
+    imgHtml +
+    '<div class="row-between" style="margin-top:8px;"><strong>Multiwfn 输出尾部</strong>' + copyBtnHtml(res.stdoutTail || '', '复制日志') + '</div><pre>' + esc(res.stdoutTail || '') + '</pre>';
+});
+
+document.getElementById('btnGenPp').addEventListener('click', async () => {
+  const outEl = document.getElementById('ppOutput');
+  const p = buildPpPayload();
+  const res = await apiPost('/api/postprocess/recipe', { ...p, stem: (p.filePath.split(/[/\\\\]/).pop() || 'molecule').replace(/\\.[^.]+$/, '') });
+  if (!res.ok) { outEl.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>'; return; }
+  const gg = res.grid_guard || {};
+  const badge = document.getElementById('ppGuardBadge');
+  badge.textContent = gg.within_limit ? ('SAFE: ' + (gg.total_points / 1e6).toFixed(2) + 'M pts') : ('BLOCKED > 16M');
+  badge.className = 'pill ' + (gg.within_limit ? 'ok' : 'err');
+  if (!gg.within_limit) {
+    outEl.innerHTML = '<div class="diag-box err">' + esc(gg.recommendation) + '</div>';
+    return;
+  }
+  outEl.innerHTML = '<div class="row-between"><strong>Multiwfn 输入</strong>' + copyBtnHtml(res.multiwfn_input, '复制输入') + '</div><pre>' + esc(res.multiwfn_input) + '</pre>' +
+    '<div class="row-between" style="margin-top:8px;"><strong>VMD 脚本</strong>' + copyBtnHtml(res.vmd_tcl, '复制 Tcl') + '</div><pre>' + esc(res.vmd_tcl) + '</pre>' +
+    '<div class="row-between" style="margin-top:8px;"><strong>CLI 命令</strong>' + copyBtnHtml(res.cli_preview, '复制命令') + '</div><pre>' + esc(res.cli_preview) + '</pre>';
+});
+
+// ================= TAB 4: GJF BUILDER + DOCTOR + REF =================
 document.getElementById('btnSampleH2O').addEventListener('click', () => {
   document.getElementById('gjfJobName').value = 'h2o_opt_freq';
   document.getElementById('gjfSmiles').value = '';
@@ -558,11 +1022,6 @@ document.getElementById('btnSampleAnth').addEventListener('click', () => {
 
 document.getElementById('btnGenGjf').addEventListener('click', async () => {
   const [solventModel, solventName] = document.getElementById('gjfSolvent').value.split(':');
-  const statusEl = document.getElementById('gjfStatus');
-  const preEl = document.getElementById('gjfPreview');
-  const saveRow = document.getElementById('gjfSaveRow');
-  statusEl.innerHTML = '<span class="muted">正在生成并校验 .gjf...</span>';
-
   const res = await apiPost('/api/gjf/generate', {
     jobName: document.getElementById('gjfJobName').value,
     jobType: document.getElementById('gjfJobType').value,
@@ -574,168 +1033,72 @@ document.getElementById('btnGenGjf').addEventListener('click', async () => {
     multiplicity: Number(document.getElementById('gjfMult').value || 1),
     nproc: Number(document.getElementById('gjfNproc').value || 8),
     mem: document.getElementById('gjfMem').value || '8GB',
-    extraKeywords: document.getElementById('gjfExtra').value,
     smiles: document.getElementById('gjfSmiles').value,
     xyzText: document.getElementById('gjfXyz').value,
   });
-
-  if (!res.ok) {
-    statusEl.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
-    preEl.style.display = 'none';
-    saveRow.style.display = 'none';
-    return;
-  }
-
+  const st = document.getElementById('gjfStatus');
+  const pre = document.getElementById('gjfPreview');
+  if (!res.ok) { st.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>'; pre.style.display = 'none'; return; }
   lastGjfText = res.content || '';
   const valid = res.validation?.valid !== false;
-  const sm = res.smiles_meta ? ' · MMFF94s=' + res.smiles_meta.mmff_energy + ' (' + res.smiles_meta.converged_conformers + '/' + res.smiles_meta.generated_conformers + ' confs)' : '';
-  statusEl.innerHTML = '<div class="row"><span class="pill ' + (valid ? 'ok' : 'warn') + '">' + (valid ? 'VALID GJF' : 'CHECK WARNINGS') + '</span><span class="muted">' + esc(res.filename) + ' · ' + res.atom_count + ' atoms · Charge=' + res.charge + ' Mult=' + res.multiplicity + esc(sm) + '</span></div>' +
-    ((res.warnings?.length || res.validation?.warnings?.length) ? '<div class="diag-box">' + esc([...(res.warnings || []), ...(res.validation?.warnings || [])].join(' | ')) + '</div>' : '');
-  preEl.textContent = lastGjfText;
-  preEl.style.display = 'block';
-  saveRow.style.display = 'flex';
-  if (!document.getElementById('gjfSavePath').value.trim()) {
-    document.getElementById('gjfSavePath').value = res.filename || 'molecule.gjf';
-  }
+  st.innerHTML = '<span class="pill ' + (valid ? 'ok' : 'warn') + '">' + (valid ? 'VALID GJF' : 'CHECK WARNINGS') + '</span> <span class="muted">' + esc(res.filename) + ' · ' + res.atom_count + ' atoms</span>';
+  pre.textContent = lastGjfText;
+  pre.style.display = 'block';
+  if (!document.getElementById('gjfSavePath').value.trim()) document.getElementById('gjfSavePath').value = res.filename || 'molecule.gjf';
 });
-
 document.getElementById('btnCopyGjf').addEventListener('click', () => copyText(lastGjfText));
 document.getElementById('btnSaveGjf').addEventListener('click', async () => {
-  const res = await apiPost('/api/gjf/save', {
-    outputPath: document.getElementById('gjfSavePath').value,
-    content: lastGjfText,
-  });
-  showToast(res.ok ? ('已写入: ' + res.savedPath) : ('保存失败: ' + res.error));
+  const r = await apiPost('/api/gjf/save', { outputPath: document.getElementById('gjfSavePath').value, content: lastGjfText });
+  showToast(r.ok ? ('已写入: ' + r.savedPath) : ('写入失败: ' + r.error));
 });
 
-function renderDiagnoses(diags) {
-  if (!diags || !diags.length) return '';
-  return diags.map(d => '<div class="diag-box err"><div class="row-between"><strong>' + esc(d.error) + ' — ' + esc(d.description) + '</strong>' +
-    (d.solution ? '<button class="btn" onclick="copyText(' + JSON.stringify(d.solution) + ')">复制修复路线</button>' : '') +
-    '</div><div style="margin-top:4px;"><code>' + esc(d.solution || '') + '</code></div><div class="muted" style="margin-top:4px;">' + esc(d.notes || '') + '</div></div>').join('');
+async function loadDoctor() {
+  const sumEl = document.getElementById('doctorSummary');
+  sumEl.textContent = '正在执行工具链体检...';
+  const res = await apiPost('/api/doctor', {});
+  if (!res.ok) { sumEl.textContent = 'Error: ' + res.error; return; }
+  const rep = res.report || {};
+  const gate2 = rep.security_gates?.layer_2_host_execution_gate || {};
+  const pill = document.getElementById('execGatePill');
+  pill.textContent = gate2.GAUSSIAN_ALLOW_REAL_EXECUTION ? 'G16 EXEC ARMED' : 'SAFE COMPUTE GATE';
+  pill.className = 'pill ' + (gate2.GAUSSIAN_ALLOW_REAL_EXECUTION ? 'warn' : 'ok');
+
+  const plat = rep.platform || {}, sum = rep.summary || {};
+  sumEl.textContent = (plat.system || '') + ' · Python ' + (plat.python_version || '') + ' · ' + (sum.pass ?? 0) + ' pass / ' + (sum.warn ?? 0) + ' warn';
+  document.getElementById('doctorTools').innerHTML = Object.entries(rep.executables || {}).map(([k, v]) => {
+    const ok = Boolean(v?.found && v?.executable !== false);
+    return '<div class="tool-row"><div><strong>' + esc(k) + '</strong><div class="muted">' + esc(v?.path || 'not detected') + '</div></div><span class="pill ' + (ok ? 'ok' : 'warn') + '">' + (ok ? 'READY' : 'MISSING') + '</span></div>';
+  }).join('');
+  document.getElementById('doctorCompanions').innerHTML = '<div class="row">' + Object.entries(rep.companions || {}).map(([k, v]) =>
+    '<span class="pill ' + (v.found ? 'ok' : '') + '">' + esc(k.toUpperCase()) + ': ' + (v.found ? 'FOUND' : 'N/A') + '</span>'
+  ).join('') + '</div>';
+  const checks = (rep.checks || []).filter(c => c.status !== 'pass' || c.remediation_cmd);
+  document.getElementById('doctorFixes').innerHTML = checks.length ? ('<div class="diag-box">' + checks.map(c =>
+    '<div style="margin-bottom:6px;"><div><span class="pill warn">' + esc(String(c.status || '').toUpperCase()) + '</span> ' + esc(c.summary) + '</div>' +
+    (c.remediation_cmd ? '<div class="row-between" style="margin-top:4px;"><code style="font-size:11.5px;">' + esc(c.remediation_cmd) + '</code>' + copyBtnHtml(c.remediation_cmd, '复制修复命令') + '</div>' : '') + '</div>'
+  ).join('') + '</div>') : '';
 }
+document.getElementById('btnRunDoctor').addEventListener('click', loadDoctor);
+document.getElementById('doctorDetails').addEventListener('toggle', e => { if (e.target.open) loadDoctor(); });
 
-document.getElementById('btnParseLog').addEventListener('click', async () => {
-  const box = document.getElementById('logResult');
-  box.innerHTML = '<span class="muted">正在解析日志...</span>';
-  const res = await apiPost('/api/log/parse', {
-    filePath: document.getElementById('logPath').value,
-    content: document.getElementById('logSnippet').value,
-  });
-  if (!res.ok) {
-    box.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
-    return;
-  }
-  const p = res.parsed || {};
-  const imagCount = (p.imaginary_frequencies || []).length;
-  const statusPill = p.normal_termination
-    ? '<span class="pill ok">Normal Termination</span>'
-    : '<span class="pill err">Abnormal / Error</span>';
-  const simBanner = p.is_simulated ? '<div class="diag-box err">WARNING: 检测到模拟输出标记 (is_simulated=true)，不可作为真实 DFT 数据使用！</div>' : '';
-  const kpis = [
-    ['方法 / 基组', (p.method || '-') + ' / ' + (p.basis || '-')],
-    ['最终能量 (a.u.)', p.final_energy != null ? Number(p.final_energy).toFixed(6) : '-'],
-    ['HOMO / LUMO (eV)', (p.homo_energy_ev != null ? p.homo_energy_ev.toFixed(3) : '-') + ' / ' + (p.lumo_energy_ev != null ? p.lumo_energy_ev.toFixed(3) : '-')],
-    ['能隙 Gap (eV)', p.homo_lumo_gap_ev != null ? p.homo_lumo_gap_ev.toFixed(3) + ' eV' : '-'],
-    ['虚频 / 驻点', imagCount + ' 个' + (p.stationary_point_character ? ' (' + p.stationary_point_character + ')' : '')],
-    ['偶极矩 (Debye)', p.dipole_moment != null ? Number(p.dipole_moment).toFixed(3) + ' D' : '-'],
-    ['ZPE / Gibbs (a.u.)', (p.total_zpe_energy != null ? p.total_zpe_energy.toFixed(5) : '-') + ' / ' + (p.total_free_energy != null ? p.total_free_energy.toFixed(5) : '-')],
-    ['优化步数 / 原子数', (p.opt_steps ?? '-') + ' 步 · ' + (p.atom_count ?? '-') + ' atoms'],
-  ];
-  let tdHtml = '';
-  if (Array.isArray(p.excited_states) && p.excited_states.length) {
-    tdHtml = '<table><thead><tr><th>State</th><th>Energy (eV)</th><th>Wavelength (nm)</th><th>f</th></tr></thead><tbody>' +
-      p.excited_states.slice(0, 8).map(s => '<tr><td>S' + esc(s.state ?? '') + '</td><td>' + esc(s.energy_ev ?? '') + '</td><td>' + esc(s.wavelength_nm ?? '') + '</td><td>' + esc(s.oscillator_strength ?? '') + '</td></tr>').join('') +
-      '</tbody></table>';
-  }
-  box.innerHTML = '<div class="row" style="margin-bottom:8px;">' + statusPill + '<span class="muted">' + esc(p.filename || '') + (p.error_message ? ' · ' + esc(p.error_message) : '') + '</span></div>' +
-    simBanner +
-    '<div class="grid-3">' + kpis.map(([k, v]) => '<div class="kpi"><div class="kpi-label">' + esc(k) + '</div><div class="kpi-val">' + esc(v) + '</div></div>').join('') + '</div>' +
-    tdHtml + renderDiagnoses(res.diagnoses);
+document.getElementById('btnKwSearch').addEventListener('click', async () => {
+  const res = await apiPost('/api/keywords/search', { query: document.getElementById('kwQuery').value, limit: 15 });
+  document.getElementById('refResults').innerHTML = (res.items || []).map(it =>
+    '<div class="tool-row" style="flex-direction:column;align-items:stretch;"><div class="row-between"><strong>' + esc(it.keyword) + '</strong>' + copyBtnHtml(it.usage || it.keyword, '复制') + '</div><div class="muted">' + esc(it.description || '') + ' · <code>' + esc(it.usage || '') + '</code></div></div>'
+  ).join('') || '<span class="muted">无匹配关键词</span>';
 });
-
-document.getElementById('btnDiagnoseOnly').addEventListener('click', async () => {
-  const box = document.getElementById('logResult');
-  const txt = document.getElementById('logSnippet').value;
-  const res = await apiPost('/api/diagnose', { errorText: txt, logTail: txt });
-  if (!res.ok) {
-    box.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
-    return;
-  }
-  box.innerHTML = res.count ? renderDiagnoses(res.diagnoses) : '<div class="muted">未匹配到内置 Link 报错条目，可尝试输入 l502 / l9999 / l301 / FormBX / 虚频。</div>';
+document.getElementById('btnBseSearch').addEventListener('click', async () => {
+  const res = await apiPost('/api/basis/search', { query: document.getElementById('bseQuery').value, limit: 15 });
+  document.getElementById('refResults').innerHTML = (res.items || []).map(it =>
+    '<div class="tool-row"><div><strong>' + esc(it.display_name || it.name) + '</strong> <span class="muted">(' + esc(it.family || '') + ') ' + esc(it.description || '') + '</span></div>' + copyBtnHtml(it.display_name || it.name, '复制') + '</div>'
+  ).join('') || '<span class="muted">无匹配基组</span>';
 });
-
-document.getElementById('btnGenPp').addEventListener('click', async () => {
-  const outEl = document.getElementById('ppOutput');
-  const payload = {
-    kind: document.getElementById('ppKind').value,
-    grid: document.getElementById('ppGrid').value,
-    stem: document.getElementById('ppStem').value,
-    moIndex: document.getElementById('ppMo').value,
-    espMin: Number(document.getElementById('ppEspMin').value),
-    espMax: Number(document.getElementById('ppEspMax').value),
-  };
-  const customRaw = document.getElementById('ppCustomGrid').value.trim();
-  if (customRaw) {
-    const parts = customRaw.split(/[,\sx×]+/).map(Number).filter(n => Number.isFinite(n));
-    if (parts.length === 3) {
-      payload.nx = parts[0]; payload.ny = parts[1]; payload.nz = parts[2];
-    }
-  }
-  const res = await apiPost('/api/postprocess/recipe', payload);
-  if (!res.ok) {
-    outEl.innerHTML = '<div class="diag-box err">' + esc(res.error) + '</div>';
-    return;
-  }
-  const gg = res.grid_guard || {};
-  const badge = document.getElementById('ppGuardBadge');
-  badge.textContent = gg.within_limit ? ('SAFE: ' + (gg.total_points / 1e6).toFixed(2) + 'M pts') : ('BLOCKED: ' + (gg.total_points / 1e6).toFixed(1) + 'M > 16M');
-  badge.className = 'pill ' + (gg.within_limit ? 'ok' : 'err');
-
-  let html = '<div class="grid-3">' +
-    '<div class="kpi"><div class="kpi-label">格点尺寸</div><div class="kpi-val">' + esc(gg.dimensions) + '</div></div>' +
-    '<div class="kpi"><div class="kpi-label">总点数 / 上限</div><div class="kpi-val">' + Number(gg.total_points).toLocaleString() + ' / 16M</div></div>' +
-    '<div class="kpi"><div class="kpi-label">预估 Cube 体积</div><div class="kpi-val">~' + esc(gg.estimated_ascii_cube_mb) + ' MB</div></div>' +
-    '</div>';
-  if (!gg.within_limit) {
-    html += '<div class="diag-box err">' + esc(gg.recommendation) + '</div>';
-  } else {
-    html += '<div class="row-between" style="margin-top:10px;"><strong>Multiwfn 批处理输入 (' + esc(res.stem) + '_' + esc(res.kind) + '.txt)</strong><button class="btn" onclick="copyText(' + JSON.stringify(res.multiwfn_input) + ')">复制</button></div><pre>' + esc(res.multiwfn_input) + '</pre>' +
-      '<div class="row-between" style="margin-top:10px;"><strong>VMD 无头渲染脚本 (' + esc(res.stem) + '_' + esc(res.kind) + '.tcl)</strong><button class="btn" onclick="copyText(' + JSON.stringify(res.vmd_tcl) + ')">复制</button></div><pre>' + esc(res.vmd_tcl) + '</pre>' +
-      '<div class="row-between" style="margin-top:10px;"><strong>命令行一键运行</strong><button class="btn" onclick="copyText(' + JSON.stringify(res.cli_preview) + ')">复制</button></div><pre>' + esc(res.cli_preview) + '</pre>';
-  }
-  outEl.innerHTML = html;
-});
-
-async function searchKeywords() {
-  const res = await apiPost('/api/keywords/search', { query: document.getElementById('kwQuery').value, limit: 20 });
-  const el = document.getElementById('kwList');
-  if (!res.ok) { el.textContent = res.error; return; }
-  el.innerHTML = (res.items || []).map(it => '<div class="tool-row" style="flex-direction:column;align-items:stretch;"><div class="row-between"><strong>' + esc(it.keyword) + '</strong><span class="pill">' + esc(it.category || '') + '</span></div><div class="muted">' + esc(it.description || '') + '</div><div class="row-between" style="margin-top:4px;"><code style="font-size:11.5px;">' + esc(it.usage || '') + '</code><button class="btn" onclick="copyText(' + JSON.stringify(it.usage || it.keyword) + ')">复制</button></div></div>').join('') || '<span class="muted">无匹配结果</span>';
-}
-document.getElementById('btnKwSearch').addEventListener('click', searchKeywords);
-
-async function searchBasis() {
-  const res = await apiPost('/api/basis/search', { query: document.getElementById('bseQuery').value, limit: 20 });
-  const el = document.getElementById('bseList');
-  if (!res.ok) { el.textContent = res.error; return; }
-  el.innerHTML = (res.items || []).map(it => '<div class="tool-row"><div><strong>' + esc(it.display_name || it.name) + '</strong> <span class="muted">(' + esc(it.family || '') + ')</span><div class="muted">' + esc(it.description || '') + '</div></div><button class="btn" onclick="copyText(' + JSON.stringify(it.display_name || it.name) + ')">复制</button></div>').join('') || '<span class="muted">无匹配基组</span>';
-}
-document.getElementById('btnBseSearch').addEventListener('click', searchBasis);
-
-async function loadAudit() {
+document.getElementById('btnLoadAudit').addEventListener('click', async () => {
   const res = await apiPost('/api/audit/list', { limit: 20 });
-  const el = document.getElementById('auditList');
-  if (!res.ok) { el.textContent = res.error; return; }
-  if (!res.entries?.length) {
-    el.innerHTML = '<span class="muted">暂无审计记录（路径: ' + esc(res.path || '') + '）</span>';
-    return;
-  }
-  el.innerHTML = '<pre>' + esc(JSON.stringify(res.entries, null, 2)) + '</pre>';
-}
-document.getElementById('btnLoadAudit').addEventListener('click', loadAudit);
-
-loadDoctor();
+  document.getElementById('refResults').innerHTML = res.entries?.length
+    ? '<pre>' + esc(JSON.stringify(res.entries, null, 2)) + '</pre>'
+    : '<span class="muted">暂无审计记录 (' + esc(res.path || '') + ')</span>';
+});
 </script>
 </body>
 </html>`;

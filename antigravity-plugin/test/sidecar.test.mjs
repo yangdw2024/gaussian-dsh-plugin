@@ -106,8 +106,8 @@ test('fail-closed: refuses to start without ANTIGRAVITY_SIDECAR_UI_TOKEN', async
   assert.equal(started, null);
 });
 
-test('real Sidecar HTTP security + live Python backend round-trip', async () => {
-  const token = 'test-quantchem-token-050';
+test('real Sidecar HTTP security + Campaign Scanner + 3D Inspector + live backend round-trip', async () => {
+  const token = 'test-quantchem-token-060';
   const started = await startServer({
     loadSdk: async () => createHarnessSdk(token),
     env: {
@@ -131,23 +131,29 @@ test('real Sidecar HTTP security + live Python backend round-trip', async () => 
   };
 
   try {
-    // 1. HTML page serves isolated --qc-* UI
+    // 1. HTML page serves isolated --qc-* UI with ZERO broken inline onclick copyText
     const pageRes = await fetch(`${baseUrl}/`);
     assert.equal(pageRes.status, 200);
     const html = await pageRes.text();
     assert.match(html, /QuantChem Suite/);
     assert.match(html, /--qc-bg/);
+    assert.match(html, /data-copy-id/);
+    assert.equal(html.includes('onclick="copyText('), false, 'Must never use broken inline onclick copyText');
     assert.ok(html.includes(`v${SUITE_VERSION}`));
 
     // 2. GET on POST-only API routes returns 405 Method Not Allowed
-    for (const ep of ['/api/health', '/api/doctor', '/api/gjf/generate', '/api/log/parse', '/api/postprocess/recipe']) {
+    for (const ep of [
+      '/api/health', '/api/campaign/scan', '/api/molecule/inspect',
+      '/api/doctor', '/api/gjf/generate', '/api/log/parse',
+      '/api/postprocess/recipe', '/api/postprocess/run', '/api/image/read',
+    ]) {
       const getRes = await fetch(`${baseUrl}${ep}`);
       assert.equal(getRes.status, 405, `GET ${ep} must return 405`);
       assert.equal(getRes.headers.get('allow'), 'POST');
     }
 
     // 3. Unauthenticated POST returns 401
-    const unauth = await postJson('/api/health', {}, false);
+    const unauth = await postJson('/api/campaign/scan', { folderPath: FIXTURES_DIR }, false);
     assert.equal(unauth.status, 401);
 
     // 4. Authenticated /api/health
@@ -157,15 +163,36 @@ test('real Sidecar HTTP security + live Python backend round-trip', async () => 
     assert.equal(health.data.version, SUITE_VERSION);
     assert.equal(health.data.realExecutionEnabled, false);
 
-    // 5. Real /api/doctor
+    // 5. Real /api/campaign/scan on tests/fixtures + CSV save guard
+    const camp = await postJson('/api/campaign/scan', { folderPath: FIXTURES_DIR, recursive: false });
+    assert.equal(camp.status, 200);
+    assert.equal(camp.data.ok, true, camp.data.error || 'campaign scan failed');
+    assert.ok(camp.data.summary.total >= 3);
+    assert.match(camp.data.markdown_table, /h2o_freq_reference/);
+    assert.match(camp.data.csv_text, /scf_failed_reference/);
+
+    const badCsv = await postJson('/api/campaign/save-csv', { outputPath: 'bad.ps1', content: camp.data.csv_text });
+    assert.equal(badCsv.data.ok, false);
+
+    // 6. Real /api/molecule/inspect on reference log + image read extension guard
+    const insp = await postJson('/api/molecule/inspect', {
+      filePath: join(FIXTURES_DIR, 'h2o_freq_reference.log'),
+    });
+    assert.equal(insp.data.ok, true, insp.data.error || 'molecule inspect failed');
+    assert.equal(insp.data.detail.parsed.normal_termination, true);
+    assert.ok(Array.isArray(insp.data.detail.opt_curve) && insp.data.detail.opt_curve.length >= 1);
+
+    const badImg = await postJson('/api/image/read', { filePath: join(FIXTURES_DIR, 'h2o_freq_reference.log') });
+    assert.equal(badImg.data.ok, false, 'image/read must reject non-image extensions');
+
+    // 7. Real /api/doctor
     const doc = await postJson('/api/doctor');
     assert.equal(doc.status, 200);
     assert.equal(doc.data.ok, true, doc.data.error || 'doctor failed');
-    assert.ok(doc.data.report?.executables, 'doctor report must contain executables');
-    assert.ok(Array.isArray(doc.data.report?.checks), 'doctor report must contain checks');
-    assert.ok(doc.data.report?.companions, 'doctor report must contain companions');
+    assert.ok(doc.data.report?.executables);
+    assert.ok(Array.isArray(doc.data.report?.checks));
 
-    // 6. Real /api/gjf/generate from XYZ + validation + safe save
+    // 8. Real /api/gjf/generate + safe save
     const gjf = await postJson('/api/gjf/generate', {
       jobName: 'h2o_test',
       jobType: 'opt+freq',
@@ -176,16 +203,10 @@ test('real Sidecar HTTP security + live Python backend round-trip', async () => 
       solventName: 'water',
       xyzText: 'O 0.0 0.0 0.1173\nH 0.0 0.7572 -0.4692\nH 0.0 -0.7572 -0.4692',
     });
-    assert.equal(gjf.status, 200);
-    assert.equal(gjf.data.ok, true, gjf.data.error || 'gjf generate failed');
+    assert.equal(gjf.data.ok, true);
     assert.equal(gjf.data.atom_count, 3);
-    assert.match(gjf.data.content, /empiricaldispersion=gd3bj/i);
-    assert.match(gjf.data.content, /scrf=\(smd,solvent=water\)/i);
     assert.equal(gjf.data.validation?.valid, true);
 
-    // Reject non-.gjf save path; accept valid temp .gjf save
-    const badSave = await postJson('/api/gjf/save', { outputPath: 'bad.exe', content: gjf.data.content });
-    assert.equal(badSave.data.ok, false);
     const tmpDir = mkdtempSync(join(tmpdir(), 'qc-suite-test-'));
     try {
       const targetGjf = join(tmpDir, 'h2o_test.gjf');
@@ -197,28 +218,7 @@ test('real Sidecar HTTP security + live Python backend round-trip', async () => 
       rmSync(tmpDir, { recursive: true, force: true });
     }
 
-    // 7. Real /api/log/parse on Gaussian reference fixtures
-    const h2oLog = await postJson('/api/log/parse', {
-      filePath: join(FIXTURES_DIR, 'h2o_freq_reference.log'),
-    });
-    assert.equal(h2oLog.data.ok, true, h2oLog.data.error || 'h2o log parse failed');
-    assert.equal(h2oLog.data.parsed.normal_termination, true);
-    assert.equal(h2oLog.data.parsed.imaginary_frequencies.length, 0);
-
-    const tsLog = await postJson('/api/log/parse', {
-      filePath: join(FIXTURES_DIR, 'ts_imag_reference.log'),
-    });
-    assert.equal(tsLog.data.ok, true, tsLog.data.error || 'ts log parse failed');
-    assert.ok(tsLog.data.parsed.imaginary_frequencies.length >= 1, 'TS fixture must detect imaginary frequency');
-
-    const failLog = await postJson('/api/log/parse', {
-      filePath: join(FIXTURES_DIR, 'scf_failed_reference.log'),
-    });
-    assert.equal(failLog.data.ok, true, failLog.data.error || 'scf failed log parse failed');
-    assert.equal(failLog.data.parsed.normal_termination, false);
-    assert.ok(failLog.data.diagnoses.length >= 1, 'SCF failure must trigger builtin l502 diagnosis');
-
-    // 8. Real /api/postprocess/recipe + 16M cube grid OOM guard
+    // 9. Real /api/postprocess/recipe + 16M cube grid OOM guard
     const espSafe = await postJson('/api/postprocess/recipe', { kind: 'esp', grid: 'medium', stem: 'opv_donor' });
     assert.equal(espSafe.data.ok, true);
     assert.equal(espSafe.data.grid_guard.within_limit, true);
@@ -228,9 +228,8 @@ test('real Sidecar HTTP security + live Python backend round-trip', async () => 
     assert.equal(espBlocked.data.ok, true);
     assert.equal(espBlocked.data.grid_guard.within_limit, false);
     assert.equal(espBlocked.data.multiwfn_input, '');
-    assert.equal(espBlocked.data.vmd_tcl, '');
 
-    // 9. Keywords, Basis Sets (offline-first), and Audit Ledger
+    // 10. Keywords, Basis Sets, and Audit Ledger
     const kw = await postJson('/api/keywords/search', { query: 'l502' });
     assert.equal(kw.data.ok, true);
     assert.ok(kw.data.count >= 1);

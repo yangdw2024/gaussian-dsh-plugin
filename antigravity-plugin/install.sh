@@ -5,7 +5,34 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SRC_DIR="${SCRIPT_DIR}/agy-quantchem-suite"
 TARGET_DIR="${1:-${HOME}/.gemini/config/plugins/agy-quantchem-suite}"
-PYTHON_EXE="${QUANTCHEM_PYTHON:-$(command -v python3 || command -v python || echo python3)}"
+
+pick_python() {
+  if [[ -n "${QUANTCHEM_PYTHON:-}" ]]; then
+    echo "${QUANTCHEM_PYTHON}"
+    return
+  fi
+  local cands=()
+  for name in python3.12 python3.11 python3.10 python3 python; do
+    if command -v "${name}" >/dev/null 2>&1; then
+      cands+=("$(command -v "${name}")")
+    fi
+  done
+  for c in "${cands[@]}"; do
+    if "${c}" -c "from mcp.server.fastmcp import FastMCP" >/dev/null 2>&1; then
+      echo "${c}"
+      return
+    fi
+  done
+  for c in "${cands[@]}"; do
+    if "${c}" -c "import mcp" >/dev/null 2>&1; then
+      echo "${c}"
+      return
+    fi
+  done
+  echo "${cands[0]:-python3}"
+}
+
+PYTHON_EXE="$(pick_python)"
 
 echo "[agy-quantchem-suite] Installing into ${TARGET_DIR} ..."
 mkdir -p "${TARGET_DIR}"
