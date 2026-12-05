@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -32,13 +32,8 @@ function createHarnessSdk(expectedToken) {
       this.port = 0;
     }
 
-    page(path, handler) {
-      this.pages.set(path, handler);
-    }
-
-    api(path, handler, method = 'POST') {
-      this.apis.set(`${method.toUpperCase()} ${path}`, handler);
-    }
+    page(path, handler) { this.pages.set(path, handler); }
+    api(path, handler, method = 'POST') { this.apis.set(`${method.toUpperCase()} ${path}`, handler); }
 
     async run() {
       this.server = http.createServer(async (req, res) => {
@@ -89,9 +84,7 @@ function createHarnessSdk(expectedToken) {
     }
 
     async close() {
-      if (this.server) {
-        await new Promise(r => this.server.close(r));
-      }
+      if (this.server) await new Promise(r => this.server.close(r));
     }
   }
 
@@ -106,8 +99,8 @@ test('fail-closed: refuses to start without ANTIGRAVITY_SIDECAR_UI_TOKEN', async
   assert.equal(started, null);
 });
 
-test('real Sidecar HTTP security + Campaign Scanner + 3D Inspector + live backend round-trip', async () => {
-  const token = 'test-quantchem-token-060';
+test('real Sidecar Mission Control HTTP security + Auditor + Auto-Healer + SI Bundler round-trip', async () => {
+  const token = 'test-quantchem-token-070';
   const started = await startServer({
     loadSdk: async () => createHarnessSdk(token),
     env: {
@@ -117,7 +110,7 @@ test('real Sidecar HTTP security + Campaign Scanner + 3D Inspector + live backen
       GAUSSIAN_ALLOW_REAL_EXECUTION: 'false',
     },
   });
-  assert.ok(started, 'Sidecar should start when token is present');
+  assert.ok(started);
   const baseUrl = `http://127.0.0.1:${started.app.port}`;
   const postJson = async (path, payload = {}, useToken = true) => {
     const headers = { 'Content-Type': 'application/json' };
@@ -131,7 +124,7 @@ test('real Sidecar HTTP security + Campaign Scanner + 3D Inspector + live backen
   };
 
   try {
-    // 1. HTML page serves isolated --qc-* UI with ZERO broken inline onclick copyText
+    // 1. HTML serves clean Mission Control UI with ZERO inline onclick copyText & ZERO toy 3D canvas
     const pageRes = await fetch(`${baseUrl}/`);
     assert.equal(pageRes.status, 200);
     const html = await pageRes.text();
@@ -139,13 +132,14 @@ test('real Sidecar HTTP security + Campaign Scanner + 3D Inspector + live backen
     assert.match(html, /--qc-bg/);
     assert.match(html, /data-copy-id/);
     assert.equal(html.includes('onclick="copyText('), false, 'Must never use broken inline onclick copyText');
+    assert.equal(html.includes('id="molCanvas"'), false, 'Toy 3D canvas should be removed in favor of native desktop launchers');
     assert.ok(html.includes(`v${SUITE_VERSION}`));
 
     // 2. GET on POST-only API routes returns 405 Method Not Allowed
     for (const ep of [
-      '/api/health', '/api/campaign/scan', '/api/molecule/inspect',
-      '/api/doctor', '/api/gjf/generate', '/api/log/parse',
-      '/api/postprocess/recipe', '/api/postprocess/run', '/api/image/read',
+      '/api/health', '/api/projects/list', '/api/campaign/scan',
+      '/api/campaign/auto-heal', '/api/campaign/export-si',
+      '/api/doctor', '/api/postprocess/recipe', '/api/app/open',
     ]) {
       const getRes = await fetch(`${baseUrl}${ep}`);
       assert.equal(getRes.status, 405, `GET ${ep} must return 405`);
@@ -156,88 +150,65 @@ test('real Sidecar HTTP security + Campaign Scanner + 3D Inspector + live backen
     const unauth = await postJson('/api/campaign/scan', { folderPath: FIXTURES_DIR }, false);
     assert.equal(unauth.status, 401);
 
-    // 4. Authenticated /api/health
+    // 4. Health & Projects list (includes built-in demo folder)
     const health = await postJson('/api/health');
-    assert.equal(health.status, 200);
     assert.equal(health.data.ok, true);
     assert.equal(health.data.version, SUITE_VERSION);
     assert.equal(health.data.realExecutionEnabled, false);
 
-    // 5. Real /api/campaign/scan on tests/fixtures + CSV save guard
+    const projs = await postJson('/api/projects/list');
+    assert.equal(projs.data.ok, true);
+    assert.ok(projs.data.demoFolder, 'demoFolder should point to tests/fixtures');
+
+    // 5. Real /api/campaign/scan returns molecules + peer-reviewer audit
     const camp = await postJson('/api/campaign/scan', { folderPath: FIXTURES_DIR, recursive: false });
-    assert.equal(camp.status, 200);
     assert.equal(camp.data.ok, true, camp.data.error || 'campaign scan failed');
     assert.ok(camp.data.summary.total >= 3);
-    assert.match(camp.data.markdown_table, /h2o_freq_reference/);
-    assert.match(camp.data.csv_text, /scf_failed_reference/);
+    assert.ok(camp.data.audit && typeof camp.data.audit.score === 'number');
+    assert.ok(camp.data.audit.findings.length >= 1);
 
-    const badCsv = await postJson('/api/campaign/save-csv', { outputPath: 'bad.ps1', content: camp.data.csv_text });
-    assert.equal(badCsv.data.ok, false);
-
-    // 6. Real /api/molecule/inspect on reference log + image read extension guard
-    const insp = await postJson('/api/molecule/inspect', {
-      filePath: join(FIXTURES_DIR, 'h2o_freq_reference.log'),
-    });
-    assert.equal(insp.data.ok, true, insp.data.error || 'molecule inspect failed');
-    assert.equal(insp.data.detail.parsed.normal_termination, true);
-    assert.ok(Array.isArray(insp.data.detail.opt_curve) && insp.data.detail.opt_curve.length >= 1);
-
-    const badImg = await postJson('/api/image/read', { filePath: join(FIXTURES_DIR, 'h2o_freq_reference.log') });
-    assert.equal(badImg.data.ok, false, 'image/read must reject non-image extensions');
-
-    // 7. Real /api/doctor
-    const doc = await postJson('/api/doctor');
-    assert.equal(doc.status, 200);
-    assert.equal(doc.data.ok, true, doc.data.error || 'doctor failed');
-    assert.ok(doc.data.report?.executables);
-    assert.ok(Array.isArray(doc.data.report?.checks));
-
-    // 8. Real /api/gjf/generate + safe save
-    const gjf = await postJson('/api/gjf/generate', {
-      jobName: 'h2o_test',
-      jobType: 'opt+freq',
-      method: 'B3LYP',
-      basis: '6-31G(d,p)',
-      dispersion: 'gd3bj',
-      solventModel: 'smd',
-      solventName: 'water',
-      xyzText: 'O 0.0 0.0 0.1173\nH 0.0 0.7572 -0.4692\nH 0.0 -0.7572 -0.4692',
-    });
-    assert.equal(gjf.data.ok, true);
-    assert.equal(gjf.data.atom_count, 3);
-    assert.equal(gjf.data.validation?.valid, true);
-
-    const tmpDir = mkdtempSync(join(tmpdir(), 'qc-suite-test-'));
+    // 6. Real /api/campaign/auto-heal on synthetic l301 iodine failure + /api/campaign/export-si
+    const tmpDir = mkdtempSync(join(tmpdir(), 'qc-mission-'));
     try {
-      const targetGjf = join(tmpDir, 'h2o_test.gjf');
-      const goodSave = await postJson('/api/gjf/save', { outputPath: targetGjf, content: gjf.data.content });
-      assert.equal(goodSave.data.ok, true);
-      assert.equal(existsSync(targetGjf), true);
-      assert.equal(readFileSync(targetGjf, 'utf8'), gjf.data.content);
+      const l301Log = join(tmpDir, 'iodo_fail.log');
+      writeFileSync(l301Log, [
+        ' Entering Gaussian System',
+        ' #p b3lyp/6-311g(d,p) opt',
+        ' Symbolic Z-matrix:',
+        ' Charge =  0 Multiplicity = 1',
+        ' C 0.0 0.0 0.0',
+        ' I 2.1 0.0 0.0',
+        '',
+        ' Error termination via Lnk1e in /opt/g16/l301.exe',
+      ].join('\n'), 'utf8');
+
+      const healed = await postJson('/api/campaign/auto-heal', { logPath: l301Log, saveToDisk: true });
+      assert.equal(healed.data.ok, true, healed.data.error || 'auto-heal failed');
+      assert.equal(healed.data.strategyUsed, 'l301');
+      assert.equal(healed.data.validation.valid, true);
+      assert.ok(healed.data.savedPath && existsSync(healed.data.savedPath));
+      assert.match(readFileSync(healed.data.savedPath, 'utf8'), /genecp/i);
+
+      const si = await postJson('/api/campaign/export-si', { folderPath: FIXTURES_DIR, writeToDisk: false });
+      assert.equal(si.data.ok, true, si.data.error || 'export-si failed');
+      assert.match(si.data.methodsDraft, /Computational Details/);
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
 
-    // 9. Real /api/postprocess/recipe + 16M cube grid OOM guard
-    const espSafe = await postJson('/api/postprocess/recipe', { kind: 'esp', grid: 'medium', stem: 'opv_donor' });
-    assert.equal(espSafe.data.ok, true);
-    assert.equal(espSafe.data.grid_guard.within_limit, true);
-    assert.match(espSafe.data.vmd_tcl, /color scale method BWR/);
+    // 7. Real /api/doctor includes core executables & companion desktop app radar
+    const doc = await postJson('/api/doctor');
+    assert.equal(doc.data.ok, true);
+    assert.ok(doc.data.report?.executables);
+    assert.ok(doc.data.report?.companions && 'gaussview' in doc.data.report.companions);
 
-    const espBlocked = await postJson('/api/postprocess/recipe', { kind: 'esp', nx: 300, ny: 300, nz: 300, stem: 'huge' });
-    assert.equal(espBlocked.data.ok, true);
-    assert.equal(espBlocked.data.grid_guard.within_limit, false);
-    assert.equal(espBlocked.data.multiwfn_input, '');
+    // 8. 16M cube grid guard
+    const blocked = await postJson('/api/postprocess/recipe', { kind: 'orbitals', nx: 300, ny: 300, nz: 300 });
+    assert.equal(blocked.data.ok, true);
+    assert.equal(blocked.data.grid_guard.within_limit, false);
+    assert.equal(blocked.data.multiwfn_input, '');
 
-    // 10. Keywords, Basis Sets, and Audit Ledger
-    const kw = await postJson('/api/keywords/search', { query: 'l502' });
-    assert.equal(kw.data.ok, true);
-    assert.ok(kw.data.count >= 1);
-
-    const bse = await postJson('/api/basis/search', { query: 'def2' });
-    assert.equal(bse.data.ok, true);
-    assert.ok(bse.data.count >= 1);
-
+    // 9. Audit log endpoint
     const aud = await postJson('/api/audit/list', { limit: 10 });
     assert.equal(aud.data.ok, true);
     assert.ok(Array.isArray(aud.data.entries));

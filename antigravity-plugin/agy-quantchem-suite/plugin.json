@@ -1,8 +1,8 @@
 {
   "name": "agy-quantchem-suite",
   "displayName": "QuantChem Suite",
-  "version": "0.6.0",
-  "description": "Zero-hardcoding Antigravity 2.0 computational chemistry research workbench: batch folder campaign scanner (CSV/Markdown SI export), SVG HOMO/LUMO energy alignment chart, interactive 3D molecule & opt-convergence viewer, live formchk/Multiwfn/VMD execution with 16M grid guard, and 17 Gaussian MCP tools.",
+  "version": "0.7.0",
+  "description": "Antigravity 2.0 computational chemistry Mission Control: molecule-by-stage pipeline matrix, peer-reviewer consistency auditor (level-of-theory drift, imaginary frequencies, heavy-atom ECP), self-healing .gjf generator, 1-click journal SI bundle exporter, native desktop app launcher (GaussView/VMD/WaveCraft/MolNova), toolchain radar, and 17 Gaussian MCP tools.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "帮我用 QuantChem Suite 体检当前环境的 Gaussian 16、Multiwfn、VMD、RDKit 和 Open Babel 就绪状态。",

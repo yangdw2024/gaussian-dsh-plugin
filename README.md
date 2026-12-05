@@ -1,5 +1,5 @@
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/yangdw2024/gaussian-dsh-plugin)
-# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.6.0)
+# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.7.0)
 
 AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0 原生 Sidecar 插件 (`agy-quantchem-suite`)**、**DeepSeek Harness (DSH) 原生插件**、**标准 `stdio` MCP Server** 与 **Agensi 独立 Agent Skills**。
 
@@ -7,11 +7,11 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
 
 ---
 
-## 核心特性 / Highlights (`v0.6.0`)
+## 核心特性 / Highlights (`v0.7.0`)
 
-0. **Antigravity 2.0 原生科研工作台（`agy-quantchem-suite` · 批量分子看板 + 3D/收敛曲线 + 一键真跑后处理 + 17 MCP 工具）**
+0. **Antigravity 2.0 科研总控台（`agy-quantchem-suite` · 流水线矩阵 + 审稿审计 + 失败自愈 + SI 打包 + 专业软件唤起 + 17 MCP 工具）**
    - 详见 [`antigravity-plugin/README.md`](./antigravity-plugin/README.md)，一键安装：Windows 运行 `.\antigravity-plugin\install.ps1`，macOS/Linux 运行 `bash ./antigravity-plugin/install.sh`（自动优先匹配 `mcp 1.x` Python 确保 17/17 工具完整注册）。
-   - **4 标签真科研工作台**：① **分子批量看板**（递归扫 `.log/.out/.chk/.fchk/.png`、SVG HOMO/LUMO 能级对齐图、一键导出 CSV/Markdown 论文表与报错清单）；② **3D 结构与收敛曲线**（可拖转 Canvas 3D 球棍模型 + 偶极箭头 + Opt 能量收敛曲线 + 同目录渲染图廊）；③ **一键真机后处理**（实跑 `formchk` `.chk→.fchk` 与 Multiwfn 3.8 + VMD 无头渲染，强制 `16M` 格点防爆护栏并内嵌预览）；④ **GJF 构建 · 体检 · 审计**。
+   - **4 视图 Mission Control**：① **课题流水线矩阵**（原生系统文件夹选择 + 课题收藏 + 分子 × 阶段进度 + HOMO/LUMO 能级图 + 一键唤起本机 GaussView / VMD / WaveCraft / MolNova）；② **审稿审计与一键自愈**（自动抓出理论水平漂移、溶剂不一致、缺 Freq、重原子 `l301` 缺 ECP，一键提取末步几何生成校验过的修复 `.gjf`）；③ **SI 打包与批量后处理**（1 秒生成 `SI_Bundle/` 坐标附录、汇总表、英文 Methods 草稿及一键批量 `formchk` / Multiwfn 指标提取）；④ **本地工具链与唤起雷达**。
    - **Fail-Closed 安全边界**：缺失 `ANTIGRAVITY_SIDECAR_UI_TOKEN` 拒绝启动、全 `/api/*` 强制 `POST`-only（`GET` 返回 `405`）、默认 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`。
 
 1. **DSH 原生桌面插件（`19` DSH Tools + `1` Prompt）**

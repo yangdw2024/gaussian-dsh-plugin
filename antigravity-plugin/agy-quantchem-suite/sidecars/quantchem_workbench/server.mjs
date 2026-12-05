@@ -89,20 +89,19 @@ export async function startServer({
   app.page('/', () => createSidecarHtml());
 
   registerPostOnly('/api/health', () => activeService.health());
+  registerPostOnly('/api/projects/list', () => activeService.listProjects());
+  registerPostOnly('/api/projects/save', data => activeService.saveProject(data));
+  registerPostOnly('/api/projects/remove', data => activeService.removeProject(data));
+  registerPostOnly('/api/dialog/pick-folder', () => activeService.pickFolder());
   registerPostOnly('/api/campaign/scan', data => activeService.scanCampaign(data));
-  registerPostOnly('/api/campaign/save-csv', data => activeService.saveCsv(data));
-  registerPostOnly('/api/molecule/inspect', data => activeService.inspectMolecule(data));
-  registerPostOnly('/api/image/read', data => activeService.readImage(data));
+  registerPostOnly('/api/campaign/auto-heal', data => activeService.autoHeal(data));
+  registerPostOnly('/api/campaign/export-si', data => activeService.exportSi(data));
   registerPostOnly('/api/doctor', data => activeService.doctor(data));
-  registerPostOnly('/api/gjf/generate', data => activeService.generateGjf(data));
-  registerPostOnly('/api/gjf/save', data => activeService.saveGjf(data));
-  registerPostOnly('/api/log/parse', data => activeService.parseLog(data));
-  registerPostOnly('/api/diagnose', data => activeService.diagnoseError(data));
-  registerPostOnly('/api/postprocess/recipe', data => activeService.postprocessRecipe(data));
   registerPostOnly('/api/postprocess/formchk', data => activeService.runFormchk(data));
+  registerPostOnly('/api/postprocess/batch-formchk', data => activeService.batchFormchk(data));
+  registerPostOnly('/api/postprocess/recipe', data => activeService.postprocessRecipe(data));
   registerPostOnly('/api/postprocess/run', data => activeService.runPostprocessLive(data));
-  registerPostOnly('/api/keywords/search', data => activeService.searchKeywords(data));
-  registerPostOnly('/api/basis/search', data => activeService.searchBasis(data));
+  registerPostOnly('/api/app/open', data => activeService.openInApp(data));
   registerPostOnly('/api/audit/list', data => activeService.listAudit(data));
   registerPostOnly('/api/clipboard/copy', data => activeService.clipboardCopy(data));
 
