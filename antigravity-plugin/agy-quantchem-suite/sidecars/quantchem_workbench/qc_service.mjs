@@ -1,13 +1,13 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-export const SUITE_VERSION = '0.7.0';
+export const SUITE_VERSION = '0.8.0';
 
 function detectRepoRoot(env = process.env) {
   const candidates = [
@@ -38,6 +38,11 @@ function resolvePythonCandidates(env = process.env) {
     list.push({ cmd: 'python', prefixArgs: [] });
   }
   return list;
+}
+
+function readJsonFileBomSafe(filePath) {
+  const raw = readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+  return JSON.parse(raw);
 }
 
 function runBridgeOnce(pyCand, bridgePath, repoRoot, env, reqObj, timeoutMs = 60000) {
@@ -185,6 +190,54 @@ function pickFolderNative() {
   });
 }
 
+function pickExecutableNative() {
+  return new Promise(resolvePromise => {
+    if (process.platform === 'win32') {
+      const psScript = [
+        'Add-Type -AssemblyName System.Windows.Forms;',
+        '$d = New-Object System.Windows.Forms.OpenFileDialog;',
+        '$d.Title = "Select Scientific Software Executable";',
+        '$d.Filter = "Executables (*.exe;*.bat;*.cmd)|*.exe;*.bat;*.cmd|All files (*.*)|*.*";',
+        'if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }',
+      ].join(' ');
+      const child = spawn('powershell', ['-NoProfile', '-STA', '-Command', psScript], {
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let out = '';
+      child.stdout.on('data', c => { out += String(c); });
+      child.on('error', err => resolvePromise({ ok: false, error: err.message }));
+      child.on('close', () => {
+        const picked = out.trim();
+        if (picked) resolvePromise({ ok: true, filePath: picked });
+        else resolvePromise({ ok: false, cancelled: true, error: 'cancelled' });
+      });
+      return;
+    }
+    if (process.platform === 'darwin') {
+      const child = spawn('osascript', ['-e', 'POSIX path of (choose file with prompt "Select Executable")']);
+      let out = '';
+      child.stdout.on('data', c => { out += String(c); });
+      child.on('error', err => resolvePromise({ ok: false, error: err.message }));
+      child.on('close', code => {
+        const picked = out.trim();
+        if (code === 0 && picked) resolvePromise({ ok: true, filePath: picked });
+        else resolvePromise({ ok: false, cancelled: true, error: 'cancelled' });
+      });
+      return;
+    }
+    const child = spawn('zenity', ['--file-selection', '--title=Select Executable']);
+    let out = '';
+    child.stdout.on('data', c => { out += String(c); });
+    child.on('error', () => resolvePromise({ ok: false, error: 'native_picker_unavailable' }));
+    child.on('close', code => {
+      const picked = out.trim();
+      if (code === 0 && picked) resolvePromise({ ok: true, filePath: picked });
+      else resolvePromise({ ok: false, cancelled: true, error: 'cancelled' });
+    });
+  });
+}
+
 function getProjectsStorePath() {
   return join(homedir(), '.gaussian-dsh', 'quantchem_projects.json');
 }
@@ -194,7 +247,7 @@ function readProjects(repoRoot) {
   let items = [];
   if (existsSync(storePath)) {
     try {
-      const parsed = JSON.parse(readFileSync(storePath, 'utf8'));
+      const parsed = readJsonFileBomSafe(storePath);
       if (Array.isArray(parsed)) items = parsed.filter(x => x && typeof x.path === 'string');
     } catch {}
   }
@@ -215,7 +268,7 @@ function saveProjectBookmark(folderPath, label = '') {
   let items = [];
   if (existsSync(storePath)) {
     try {
-      const parsed = JSON.parse(readFileSync(storePath, 'utf8'));
+      const parsed = readJsonFileBomSafe(storePath);
       if (Array.isArray(parsed)) items = parsed;
     } catch {}
   }
@@ -234,7 +287,7 @@ function removeProjectBookmark(folderPath) {
   let items = [];
   if (existsSync(storePath)) {
     try {
-      const parsed = JSON.parse(readFileSync(storePath, 'utf8'));
+      const parsed = readJsonFileBomSafe(storePath);
       if (Array.isArray(parsed)) {
         items = parsed.filter(x => String(x.path || '').toLowerCase() !== cleaned);
       }
@@ -260,6 +313,20 @@ function launchDetached(cmd, args, cwd) {
       resolvePromise({ ok: false, error: err.message });
     }
   });
+}
+
+function openExternalUrlSafe(rawUrl) {
+  const u = String(rawUrl || '').trim();
+  if (!/^https?:\/\/[a-zA-Z0-9.-]+/i.test(u)) {
+    return { ok: false, error: 'Only http/https URLs are allowed.' };
+  }
+  if (process.platform === 'win32') {
+    return launchDetached('rundll32.exe', ['url.dll,FileProtocolHandler', u]);
+  }
+  if (process.platform === 'darwin') {
+    return launchDetached('open', [u]);
+  }
+  return launchDetached('xdg-open', [u]);
 }
 
 export function createQuantChemService({ env = process.env } = {}) {
@@ -298,57 +365,21 @@ export function createQuantChemService({ env = process.env } = {}) {
       };
     },
 
-    listProjects() {
-      return { ok: true, ...readProjects(repoRoot) };
-    },
-
-    saveProject(data = {}) {
-      return saveProjectBookmark(data?.folderPath, data?.label);
-    },
-
-    removeProject(data = {}) {
-      return removeProjectBookmark(data?.folderPath);
-    },
-
-    pickFolder() {
-      return pickFolderNative();
-    },
-
-    scanCampaign(data = {}) {
-      return invokeBridge('campaign_scan', data, 60000);
-    },
-
-    autoHeal(data = {}) {
-      return invokeBridge('auto_heal', data, 45000);
-    },
-
-    exportSi(data = {}) {
-      return invokeBridge('export_si', data, 60000);
-    },
-
-    doctor(data = {}) {
-      return invokeBridge('doctor', data, 30000);
-    },
-
-    runFormchk(data = {}) {
-      return invokeBridge('run_formchk', data, 95000);
-    },
-
-    batchFormchk(data = {}) {
-      return invokeBridge('batch_formchk', data, 180000);
-    },
-
-    postprocessRecipe(data = {}) {
-      return invokeBridge('postprocess_recipe', data, 20000);
-    },
-
-    runPostprocessLive(data = {}) {
-      return invokeBridge('postprocess_run', data, 240000);
-    },
-
-    listAudit(data = {}) {
-      return invokeBridge('audit_list', data, 15000);
-    },
+    listProjects() { return { ok: true, ...readProjects(repoRoot) }; },
+    saveProject(data = {}) { return saveProjectBookmark(data?.folderPath, data?.label); },
+    removeProject(data = {}) { return removeProjectBookmark(data?.folderPath); },
+    pickFolder() { return pickFolderNative(); },
+    pickExecutable() { return pickExecutableNative(); },
+    scanCampaign(data = {}) { return invokeBridge('campaign_scan', data, 60000); },
+    autoHeal(data = {}) { return invokeBridge('auto_heal', data, 45000); },
+    exportSi(data = {}) { return invokeBridge('export_si', data, 60000); },
+    doctor(data = {}) { return invokeBridge('doctor', data, 30000); },
+    setAppPath(data = {}) { return invokeBridge('set_app_path', data, 15000); },
+    runFormchk(data = {}) { return invokeBridge('run_formchk', data, 95000); },
+    batchFormchk(data = {}) { return invokeBridge('batch_formchk', data, 180000); },
+    runPostprocessLive(data = {}) { return invokeBridge('postprocess_run', data, 240000); },
+    listAudit(data = {}) { return invokeBridge('audit_list', data, 15000); },
+    openUrl(data = {}) { return openExternalUrlSafe(data?.url); },
 
     async openInApp(data = {}) {
       const app = String(data?.app || 'explorer').trim().toLowerCase();
@@ -364,9 +395,7 @@ export function createQuantChemService({ env = process.env } = {}) {
           const isDir = statSync(target).isDirectory();
           return launchDetached('explorer.exe', isDir ? [target] : [`/select,${target}`]);
         }
-        if (process.platform === 'darwin') {
-          return launchDetached('open', ['-R', target]);
-        }
+        if (process.platform === 'darwin') return launchDetached('open', ['-R', target]);
         return launchDetached('xdg-open', [statSync(target).isDirectory() ? target : dirname(target)]);
       }
 
@@ -375,14 +404,10 @@ export function createQuantChemService({ env = process.env } = {}) {
         return { ok: false, error: resolved.error || `App '${app}' not found on this machine.` };
       }
       const cwd = target ? (statSync(target).isDirectory() ? target : dirname(target)) : undefined;
-      const args = target ? [target] : [];
-      return launchDetached(resolved.exe, args, cwd);
+      return launchDetached(resolved.exe, target ? [target] : [], cwd);
     },
 
-    clipboardCopy(data = {}) {
-      return copyTextToOsClipboard(data?.text ?? '');
-    },
-
+    clipboardCopy(data = {}) { return copyTextToOsClipboard(data?.text ?? ''); },
     shutdown() {},
   };
 }

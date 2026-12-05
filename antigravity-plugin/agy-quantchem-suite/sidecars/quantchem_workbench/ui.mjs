@@ -46,79 +46,92 @@ export function createSidecarHtml() {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
     font-size: 13px;
     line-height: 1.5;
+    overflow-x: hidden;
   }
-  .app { padding: 14px 16px 32px; max-width: 1120px; margin: 0 auto; }
+  .app { padding: 14px 16px 32px; max-width: 1120px; margin: 0 auto; width: 100%; }
   .header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: 0.2px; }
   .pill {
     display: inline-flex; align-items: center; padding: 2px 8px;
     border-radius: 999px; font-size: 11px; font-weight: 600;
     border: 1px solid var(--qc-border); background: var(--qc-surface); color: var(--qc-accent);
+    user-select: none; white-space: nowrap; flex-shrink: 0;
   }
   .pill.ok { color: var(--qc-ok); border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.12); }
   .pill.warn { color: var(--qc-warn); border-color: rgba(251,191,36,0.45); background: rgba(245,158,11,0.12); }
   .pill.err { color: var(--qc-err); border-color: rgba(248,113,113,0.45); background: rgba(239,68,68,0.12); }
   .pill.info { color: var(--qc-accent); border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.10); }
+  .pill.muted-pill { color: var(--qc-subtext); border-color: var(--qc-border); background: transparent; }
+
   .project-bar {
     background: var(--qc-surface); border: 1px solid var(--qc-border);
     border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+    display: flex; flex-direction: column; gap: 8px;
   }
-  .bookmarks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .project-row-main { display: flex; gap: 8px; align-items: center; width: 100%; }
+  .project-row-sub { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .bookmarks { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-width: 0; }
   .chip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
     background: var(--qc-surface-2); border: 1px solid var(--qc-border); color: var(--qc-text);
-    cursor: pointer;
+    cursor: pointer; user-select: none; max-width: 100%;
   }
   .chip:hover { border-color: var(--qc-accent); color: var(--qc-accent); }
   .chip .del { color: var(--qc-subtext); font-weight: 700; padding-left: 2px; }
   .chip .del:hover { color: var(--qc-err); }
+
   .tabs {
-    display: flex; gap: 4px; border-bottom: 1px solid var(--qc-border);
-    margin-bottom: 12px; overflow-x: auto; padding-bottom: 2px;
+    display: flex; gap: 2px; border-bottom: 1px solid var(--qc-border);
+    margin-bottom: 12px; overflow-x: auto; scrollbar-width: thin;
   }
   .tab {
     background: transparent; color: var(--qc-subtext); border: none;
     padding: 8px 12px; cursor: pointer; font-size: 12.5px; font-weight: 600;
-    border-bottom: 2px solid transparent; white-space: nowrap;
+    border-bottom: 2px solid transparent; white-space: nowrap; user-select: none;
+    transition: color 0.15s, border-color 0.15s;
   }
   .tab:hover { color: var(--qc-text); }
   .tab.active { color: var(--qc-accent); border-bottom-color: var(--qc-accent); }
+  .tab:focus-visible { outline: 2px solid var(--qc-accent); outline-offset: -2px; border-radius: 4px; }
+
   .panel { display: none; }
   .panel.active { display: block; }
   .card {
     background: var(--qc-surface); border: 1px solid var(--qc-border);
     border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+    overflow: hidden;
   }
   .card h2 {
     margin: 0 0 8px; font-size: 13.5px; font-weight: 700;
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  .muted { color: var(--qc-subtext); font-size: 12px; }
-  .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .muted { color: var(--qc-subtext); font-size: 12px; overflow-wrap: anywhere; }
+  .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
   .kpi {
     background: var(--qc-surface-2); border: 1px solid var(--qc-border);
-    border-radius: 8px; padding: 8px 10px;
+    border-radius: 8px; padding: 8px 10px; min-width: 0;
   }
   .kpi-label { font-size: 11px; color: var(--qc-subtext); margin-bottom: 2px; }
-  .kpi-val { font-size: 15px; font-weight: 700; }
+  .kpi-val { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+
   input[type="text"], select {
     background: var(--qc-surface-2); color: var(--qc-text);
     border: 1px solid var(--qc-border); border-radius: 7px; padding: 6px 10px;
-    font-size: 12.5px; font-family: inherit;
+    font-size: 12.5px; font-family: inherit; min-width: 0;
   }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     background: var(--qc-surface-2); color: var(--qc-text);
     border: 1px solid var(--qc-border); border-radius: 7px; padding: 6px 10px;
     font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    user-select: none; flex-shrink: 0;
   }
-  .btn.sm { padding: 3px 7px; font-size: 11px; }
+  .btn.sm { padding: 3px 8px; font-size: 11px; }
   .btn:hover { border-color: var(--qc-accent); color: var(--qc-accent); }
   .btn.primary {
     background: linear-gradient(135deg, #0284c7, #4f46e5);
@@ -128,28 +141,46 @@ export function createSidecarHtml() {
   .btn.warn {
     background: rgba(245,158,11,0.18); color: var(--qc-warn); border-color: rgba(251,191,36,0.45);
   }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn.active-filter { border-color: var(--qc-accent); color: var(--qc-accent); background: rgba(56,189,248,0.12); }
+
+  .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
   .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
   pre {
     background: var(--qc-code-bg); color: #e2e8f0; border: 1px solid var(--qc-border);
     border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11.5px; line-height: 1.45; max-height: 280px;
   }
-  .tool-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 10px; border-radius: 8px; background: var(--qc-surface-2);
-    border: 1px solid var(--qc-border); margin-bottom: 6px; gap: 8px;
+
+  /* Bulletproof zero-overflow software card row */
+  .eco-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 8px; background: var(--qc-surface-2);
+    border: 1px solid var(--qc-border); margin-bottom: 7px; width: 100%;
   }
+  .eco-info { flex: 1 1 auto; min-width: 0; }
+  .eco-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+  .eco-path {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--qc-subtext);
+    overflow-wrap: anywhere; word-break: break-word; margin-top: 3px;
+  }
+  .eco-actions {
+    flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+  }
+  .eco-btn-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+
   .finding {
     border-left: 3px solid var(--qc-accent); background: var(--qc-surface-2);
-    border-radius: 7px; padding: 10px 12px; margin-bottom: 8px;
+    border-radius: 7px; padding: 10px 12px; margin-bottom: 8px; overflow-wrap: anywhere;
   }
   .finding.critical { border-left-color: var(--qc-err); background: rgba(239,68,68,0.08); }
   .finding.warning { border-left-color: var(--qc-warn); background: rgba(245,158,11,0.08); }
-  .table-wrap { overflow-x: auto; margin-top: 8px; }
+
+  .table-wrap { overflow-x: auto; margin-top: 8px; width: 100%; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { border-bottom: 1px solid var(--qc-border); padding: 7px 7px; text-align: left; white-space: nowrap; }
+  th, td { border-bottom: 1px solid var(--qc-border); padding: 7px; text-align: left; white-space: nowrap; }
   th { color: var(--qc-subtext); font-weight: 600; background: var(--qc-surface-2); }
   tr:hover td { background: rgba(56,189,248,0.06); }
   .chart-wrap {
@@ -174,48 +205,52 @@ export function createSidecarHtml() {
     <div class="brand">
       <h1>QuantChem Suite</h1>
       <span class="pill">v${SUITE_VERSION}</span>
-      <span id="execGatePill" class="pill ok">SAFE COMPUTE GATE</span>
+      <span id="execGatePill" class="pill ok">SAFE GATE</span>
       <span id="auditGradePill" class="pill info" style="display:none;"></span>
     </div>
     <div class="row">
-      <button class="btn sm" id="btnLang">EN / 中文</button>
-      <button class="btn sm" id="btnRefreshAll">刷新</button>
+      <button class="btn sm" id="btnLang" type="button">EN / 中文</button>
+      <button class="btn sm" id="btnRefreshAll" type="button">同步环境与刷新</button>
     </div>
   </div>
 
-  <!-- GLOBAL PROJECT CONTEXT BAR (ZERO-TYPING!) -->
+  <!-- CLEAN 2-ROW PROJECT BAR -->
   <div class="project-bar">
-    <div class="row">
-      <button class="btn primary" id="btnPickFolder" data-i18n="pickFolder">选择计算目录...</button>
-      <input type="text" id="campFolder" placeholder="选择或粘贴 Gaussian 计算目录（自动记忆常用课题）" style="flex:1; min-width:190px;" />
-      <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--qc-subtext);cursor:pointer;">
-        <input type="checkbox" id="campRecursive" checked /> 含子目录
-      </label>
-      <button class="btn" id="btnScanCampaign" data-i18n="scanBtn">扫描</button>
-      <button class="btn" id="btnBookmark">收藏</button>
-      <button class="btn" id="btnLoadDemo">内置示例</button>
+    <div class="project-row-main">
+      <button class="btn primary" id="btnPickFolder" type="button" data-i18n="pickFolder">选择目录...</button>
+      <input type="text" id="campFolder" placeholder="选择或粘贴 Gaussian 计算目录" style="flex:1;" />
+      <button class="btn" id="btnScanCampaign" type="button" data-i18n="scanBtn">扫描</button>
     </div>
-    <div id="bookmarksWrap" class="bookmarks"></div>
+    <div class="project-row-sub">
+      <div id="bookmarksWrap" class="bookmarks"></div>
+      <div class="row">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--qc-subtext);cursor:pointer;user-select:none;">
+          <input type="checkbox" id="campRecursive" checked /> 含子目录
+        </label>
+        <button class="btn sm" id="btnBookmark" type="button">收藏目录</button>
+        <button class="btn sm" id="btnLoadDemo" type="button">内置示例</button>
+      </div>
+    </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" data-tab="pipeline" data-i18n="tabPipeline">课题流水线</button>
-    <button class="tab" data-tab="audit" data-i18n="tabAudit">审稿审计与自愈</button>
-    <button class="tab" data-tab="si" data-i18n="tabSi">SI 打包与批量后处理</button>
-    <button class="tab" data-tab="tools" data-i18n="tabTools">本地工具链与唤起</button>
+  <div class="tabs" role="tablist" aria-label="QuantChem Suite Tabs">
+    <button class="tab active" role="tab" aria-selected="true" data-tab="pipeline" data-i18n="tabPipeline">课题流水线</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="audit" data-i18n="tabAudit">审稿审计与自愈</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="si" data-i18n="tabSi">SI 打包与后处理</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="hub" data-i18n="tabHub">科研软件聚合中心</button>
   </div>
 
   <!-- TAB 1: PIPELINE MATRIX -->
-  <div class="panel active" id="panel-pipeline">
+  <div class="panel active" role="tabpanel" id="panel-pipeline">
     <div id="pipelineEmpty" class="empty-guide">
-      <strong style="font-size:14px;">科研计算总控台 · 专干桌面软件干不了的 4 件事</strong>
-      <p class="muted" style="max-width:640px;margin:8px auto 12px;">
-        ① 批量扫描全目录构建「分子 × 阶段」状态矩阵与能级对齐图；② 审稿人级理论水平/虚频/ECP 红线审计；
-        ③ 失败任务（L301/L502/L9999）一键自愈生成修复 .gjf；④ 1 秒导出期刊 SI 坐标附录与方法学草稿，并一键拉起 GaussView / VMD / WaveCraft / MolNova。
+      <strong style="font-size:14px;">科研计算总控台 · 专注桌面软件做不到的 4 件硬核工作</strong>
+      <p class="muted" style="max-width:620px;margin:8px auto 12px;">
+        ① 批量扫描全目录构建「分子 × 阶段」状态矩阵与 HOMO/LUMO 对齐图；② 审稿人级理论水平/虚频/ECP 红线审计；
+        ③ 失败任务（L301/L502/L9999）一键自愈生成修复 .gjf；④ 1 秒打包期刊 SI 坐标附录与方法学草稿，并一键拉起已安装的专业 GUI 软件。
       </p>
       <div class="row" style="justify-content:center;">
-        <button class="btn primary" id="btnEmptyPick">打开系统文件夹选择计算目录</button>
-        <button class="btn" id="btnEmptyDemo">立即加载内置示例体验</button>
+        <button class="btn primary" id="btnEmptyPick" type="button">打开系统文件夹选择目录</button>
+        <button class="btn" id="btnEmptyDemo" type="button">加载内置示例</button>
       </div>
     </div>
 
@@ -224,8 +259,8 @@ export function createSidecarHtml() {
         <div class="row-between">
           <div id="campStatus" class="muted"></div>
           <div class="row">
-            <input type="text" id="campFilter" placeholder="筛选分子名 / 基组..." style="width:160px;" />
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--qc-subtext);cursor:pointer;">
+            <input type="text" id="campFilter" placeholder="筛选分子 / 基组..." style="width:150px;" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--qc-subtext);cursor:pointer;user-select:none;">
               <input type="checkbox" id="campOnlyIssues" /> 仅看问题分子
             </label>
           </div>
@@ -236,7 +271,7 @@ export function createSidecarHtml() {
       <div class="card" id="campEnergyCard" style="display:none;">
         <h2>
           <span>HOMO / LUMO 能级对齐图 (eV)</span>
-          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--qc-subtext);cursor:pointer;">
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--qc-subtext);cursor:pointer;user-select:none;">
             <input type="checkbox" id="campOpvWindow" checked /> 聚焦有机光电区间 (-7.5 ~ -1.5 eV)
           </label>
         </h2>
@@ -254,11 +289,11 @@ export function createSidecarHtml() {
   </div>
 
   <!-- TAB 2: PEER-REVIEWER AUDIT & AUTO-HEAL -->
-  <div class="panel" id="panel-audit">
+  <div class="panel" role="tabpanel" id="panel-audit">
     <div class="card">
       <h2>
-        <span>审稿人红线自动审计（理论水平 · 虚频 · 重原子 ECP · TD-DFT）</span>
-        <button class="btn sm primary" id="btnCopyAuditForAgent">复制审计报告发给 Agent</button>
+        <span>审稿人红线自动审计（理论水平 · 溶剂 · 虚频 · 重原子 ECP · TD-DFT）</span>
+        <button class="btn sm primary" id="btnCopyAuditForAgent" type="button">复制审计报告发给 Agent</button>
       </h2>
       <div id="auditSummaryBar" class="muted">请先在顶部选择一个计算目录执行扫描。</div>
       <div id="auditFindings" style="margin-top:10px;"></div>
@@ -273,8 +308,8 @@ export function createSidecarHtml() {
             <option value="def2TZVP">重原子基组: def2-TZVP</option>
             <option value="LANL2DZ">重原子 ECP: LANL2DZ</option>
           </select>
-          <button class="btn sm primary" id="btnSaveHealed">写入修复文件 (*_healed.gjf)</button>
-          <button class="btn sm" id="btnCopyHealed">复制修复 .gjf</button>
+          <button class="btn sm primary" id="btnSaveHealed" type="button">写入 *_healed.gjf</button>
+          <button class="btn sm" id="btnCopyHealed" type="button">复制 .gjf</button>
         </div>
       </h2>
       <div id="healMeta"></div>
@@ -283,16 +318,16 @@ export function createSidecarHtml() {
   </div>
 
   <!-- TAB 3: SI BUNDLE & BATCH POST-PROCESSING -->
-  <div class="panel" id="panel-si">
+  <div class="panel" role="tabpanel" id="panel-si">
     <div class="card">
       <h2>
         <span>期刊 Supporting Information (SI) 一键打包</span>
         <div class="row">
-          <button class="btn primary" id="btnWriteSiBundle">写入 SI_Bundle/ 文件夹</button>
-          <button class="btn" id="btnPreviewSi">刷新 SI 预览</button>
+          <button class="btn primary" id="btnWriteSiBundle" type="button">写入 SI_Bundle/ 文件夹</button>
+          <button class="btn" id="btnPreviewSi" type="button">刷新预览</button>
         </div>
       </h2>
-      <p class="muted">自动为目录内全部正常收敛分子生成标准格式坐标附录（含能量与虚频数声明）、Excel/Origin 安全汇总表及英文 Computational Details 草稿。</p>
+      <p class="muted">一键生成收敛分子的期刊规范 Cartesian 坐标附录、Excel/Origin 安全汇总表及英文 Computational Details 草稿。</p>
       <div id="siActions" class="row" style="margin-top:8px; display:none;"></div>
       <div id="siStatus" style="margin-top:8px;"></div>
       <pre id="siPreview" style="display:none;"></pre>
@@ -300,45 +335,45 @@ export function createSidecarHtml() {
 
     <div class="card">
       <h2>
-        <span>批量安全后处理（formchk + Multiwfn 定量指标提取 · 16M 护栏）</span>
-        <button class="btn primary" id="btnBatchFormchk">一键批量 formchk (.chk → .fchk)</button>
+        <span>批量安全后处理（formchk + Multiwfn 定量提取 · 16M 护栏）</span>
+        <button class="btn primary" id="btnBatchFormchk" type="button">一键批量 formchk (.chk → .fchk)</button>
       </h2>
-      <div id="batchFormchkStatus" class="muted" style="margin-bottom:10px;">仅执行安全的波函数转换与定量分析；3D/轨道可视化请直接在流水线表格中一键唤起 WaveCraft / MolNova / VMD / GaussView。</div>
+      <div id="batchFormchkStatus" class="muted" style="margin-bottom:10px;">仅执行安全的波函数转换与定量指标提取；3D 渲染与交互请直接唤起本机专业 GUI 软件。</div>
       <div class="row">
-        <select id="ppMolSelect" style="flex:1; min-width:200px;">
+        <select id="ppMolSelect" style="flex:1; min-width:180px;">
           <option value="">请先扫描含 .fchk 的计算目录...</option>
         </select>
-        <select id="ppKind" style="width:200px;">
+        <select id="ppKind" style="width:190px;">
           <option value="mo_levels">MO 轨道能级总览 (秒出)</option>
           <option value="mpp">MPP / SDP 分子平面性</option>
           <option value="esp">ESP 表面极值 &amp; MPI</option>
           <option value="orbitals">导出 HOMO/LUMO Cube</option>
           <option value="rdg">导出 RDG / NCI Cube</option>
         </select>
-        <button class="btn primary" id="btnRunPpLive">执行 Multiwfn</button>
+        <button class="btn primary" id="btnRunPpLive" type="button">执行 Multiwfn</button>
       </div>
       <div id="ppOutput" style="margin-top:10px;"></div>
     </div>
   </div>
 
-  <!-- TAB 4: LOCAL TOOLCHAIN RADAR & APP LAUNCHER -->
-  <div class="panel" id="panel-tools">
+  <!-- TAB 4: OPEN-SOURCE & PRO SCIENTIFIC ECOSYSTEM HUB -->
+  <div class="panel" role="tabpanel" id="panel-hub">
     <div class="card">
       <h2>
-        <span>本地计算化学工具链与专业软件雷达</span>
-        <button class="btn sm primary" id="btnRunDoctor">重新探测</button>
+        <span>计算化学与分子模拟软件聚合中心（实时同步环境变量 + 跨更新持久化）</span>
+        <button class="btn sm primary" id="btnRunDoctor" type="button">重新扫描环境</button>
       </h2>
-      <p class="muted" id="doctorSummary">正在探测本机已装引擎与专业软件...</p>
-      <div class="grid-2">
-        <div>
-          <strong style="font-size:12.5px;">核心计算与后处理引擎</strong>
-          <div id="doctorCore" style="margin-top:6px;"></div>
-        </div>
-        <div>
-          <strong style="font-size:12.5px;">专业桌面软件与伴生生态（支持一键唤起）</strong>
-          <div id="doctorCompanions" style="margin-top:6px;"></div>
-        </div>
+      <p class="muted" id="doctorSummary">正在实时读取系统/用户环境变量与自定义路径...</p>
+      <div class="row" id="ecoFilters" style="margin:8px 0 10px;">
+        <button class="btn sm active-filter" type="button" data-eco-filter="all">全部 (19)</button>
+        <button class="btn sm" type="button" data-eco-filter="installed">本机已装</button>
+        <button class="btn sm" type="button" data-eco-filter="missing">开源发现 / 待装</button>
+        <button class="btn sm" type="button" data-eco-filter="visualizer">可视化 GUI</button>
+        <button class="btn sm" type="button" data-eco-filter="qc_engine">量化引擎</button>
+        <button class="btn sm" type="button" data-eco-filter="md_prep">MD / 建模</button>
+        <button class="btn sm" type="button" data-eco-filter="plotting">科研绘图</button>
       </div>
+      <div id="ecoList"></div>
       <div id="doctorPkgs" style="margin-top:10px;"></div>
       <div id="doctorFixes" style="margin-top:10px;"></div>
     </div>
@@ -346,7 +381,7 @@ export function createSidecarHtml() {
     <div class="card">
       <h2>
         <span>安全执行审计账本 (Audit Ledger)</span>
-        <button class="btn sm" id="btnLoadAudit">刷新审计</button>
+        <button class="btn sm" id="btnLoadAudit" type="button">刷新审计</button>
       </h2>
       <div id="auditLogBox" class="muted">点击“刷新审计”查看计算审批与执行审计链。</div>
     </div>
@@ -356,7 +391,6 @@ export function createSidecarHtml() {
 <div class="toast" id="toast"></div>
 
 <script>
-// === Safe Delegated Copy Registry (Zero inline onclick string-escaping bugs) ===
 const copyRegistry = [];
 function registerCopy(text) {
   const idx = copyRegistry.length;
@@ -371,8 +405,9 @@ let lang = 'zh';
 let demoFolder = null;
 let lastCampaign = null;
 let lastHealed = null;
-let lastSi = null;
-let detectedApps = {};
+let ecoItems = [];
+let ecoFilter = 'all';
+let detectedGuiApps = {};
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -420,17 +455,27 @@ async function copyText(text) {
 }
 
 function switchTab(tabId) {
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.tab').forEach(b => {
+    const active = b.dataset.tab === tabId;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
 }
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
-// Global delegated click handler
 document.addEventListener('click', async ev => {
   const copyEl = ev.target.closest('[data-copy-id]');
   if (copyEl) {
     const idx = Number(copyEl.dataset.copyId);
     if (Number.isInteger(idx) && copyRegistry[idx] !== undefined) copyText(copyRegistry[idx]);
+    return;
+  }
+  const filterEl = ev.target.closest('[data-eco-filter]');
+  if (filterEl) {
+    ecoFilter = filterEl.dataset.ecoFilter;
+    document.querySelectorAll('[data-eco-filter]').forEach(b => b.classList.toggle('active-filter', b === filterEl));
+    renderEcoHub();
     return;
   }
   const bmDel = ev.target.closest('[data-bm-del]');
@@ -459,12 +504,37 @@ document.addEventListener('click', async ev => {
     if (r.ok && lastCampaign) scanCampaign();
     return;
   }
+  const setPathEl = ev.target.closest('[data-bind-app]');
+  if (setPathEl) {
+    const appId = setPathEl.dataset.bindApp;
+    showToast('请在系统弹窗中选择该软件可执行文件...');
+    const pick = await apiPost('/api/dialog/pick-file', {});
+    if (pick.ok && pick.filePath) {
+      const saved = await apiPost('/api/apps/set-path', { appId, exePath: pick.filePath });
+      if (saved.ok) {
+        ecoItems = saved.ecosystem || [];
+        syncDetectedGuiApps();
+        renderEcoHub();
+        if (lastCampaign) renderPipelineTable();
+        showToast('已持久化保存至 ~/.gaussian-dsh/apps.json（更新插件不丢失）');
+      } else {
+        showToast('保存失败: ' + saved.error);
+      }
+    }
+    return;
+  }
+  const urlEl = ev.target.closest('[data-open-url]');
+  if (urlEl) {
+    const r = await apiPost('/api/app/open-url', { url: urlEl.dataset.openUrl });
+    if (!r.ok) showToast('打开链接失败: ' + r.error);
+    return;
+  }
   const appEl = ev.target.closest('[data-open-app]');
   if (appEl) {
     const app = appEl.dataset.openApp;
     const targetPath = appEl.dataset.targetPath || '';
     const r = await apiPost('/api/app/open', { app, targetPath });
-    showToast(r.ok ? ('已唤起 ' + app.toUpperCase()) : ('无法唤起 ' + app + ': ' + r.error));
+    showToast(r.ok ? ('已唤起 ' + app.toUpperCase()) : ('无法唤起: ' + r.error));
   }
 });
 
@@ -472,7 +542,7 @@ document.addEventListener('click', async ev => {
 function renderBookmarks(items) {
   const wrap = document.getElementById('bookmarksWrap');
   if (!items.length) {
-    wrap.innerHTML = '<span class="muted">暂无收藏课题 · 点击「选择计算目录...」后可一键收藏常用目录</span>';
+    wrap.innerHTML = '<span class="muted">暂无收藏课题</span>';
     return;
   }
   wrap.innerHTML = items.map(it =>
@@ -524,7 +594,7 @@ function loadDemo() {
 document.getElementById('btnLoadDemo').addEventListener('click', loadDemo);
 document.getElementById('btnEmptyDemo').addEventListener('click', loadDemo);
 
-// ================= TAB 1: CAMPAIGN PIPELINE MATRIX =================
+// ================= TAB 1: PIPELINE MATRIX =================
 async function scanCampaign() {
   const folder = document.getElementById('campFolder').value.trim();
   if (!folder) return;
@@ -633,7 +703,7 @@ function renderPipelineTable() {
   document.getElementById('campTableCount').textContent = '显示 ' + rows.length + ' / ' + lastCampaign.molecules.length;
 
   wrap.innerHTML = '<table><thead><tr>' +
-    '<th>分子</th><th>① Opt/Freq</th><th>② 理论水平</th><th>③ HOMO / LUMO / Gap (eV)</th><th>④ 偶极</th><th>⑤ .fchk</th><th>⑥ 审稿审计</th><th>专业软件与动作</th>' +
+    '<th>分子</th><th>① Opt/Freq</th><th>② 理论水平</th><th>③ HOMO / LUMO / Gap (eV)</th><th>④ 偶极</th><th>⑤ .fchk</th><th>⑥ 审稿审计</th><th>专业 GUI 与动作</th>' +
     '</tr></thead><tbody>' +
     rows.map(m => {
       const ma = perMol[m.stem] || { status: 'pass', issues: [], healable: false, has_freq: false };
@@ -642,18 +712,18 @@ function renderPipelineTable() {
         : (m.imag_count > 0 ? '<span class="pill warn">IMAG ' + m.imag_count + '</span>' : (ma.has_freq || m.gibbs_energy != null ? '<span class="pill ok">0 虚频</span>' : '<span class="pill warn">缺 Freq</span>'));
       const mb = [m.method, m.basis].filter(Boolean).join('/') || '-';
       const orb = m.homo_ev != null ? (m.homo_ev.toFixed(2) + ' / ' + m.lumo_ev.toFixed(2) + ' (' + m.gap_ev.toFixed(2) + ')') : '-';
-      const fchkCell = m.has_fchk ? '<span class="pill ok">READY</span>' : (m.has_chk ? '<button class="btn sm" data-formchk-path="' + esc(m.chk_path) + '">转 fchk</button>' : '<span class="muted">缺</span>');
+      const fchkCell = m.has_fchk ? '<span class="pill ok">READY</span>' : (m.has_chk ? '<button class="btn sm" type="button" data-formchk-path="' + esc(m.chk_path) + '">转 fchk</button>' : '<span class="muted">缺</span>');
       const audCell = ma.status === 'critical'
         ? '<span class="pill err" title="' + esc(ma.issues.join(' | ')) + '">红牌 (' + ma.issues.length + ')</span>'
         : (ma.status === 'warning' ? '<span class="pill warn" title="' + esc(ma.issues.join(' | ')) + '">提醒</span>' : '<span class="pill ok">通过</span>');
 
       const btns = [];
-      if (ma.healable) btns.push('<button class="btn sm warn" data-heal-log="' + esc(m.log_path) + '">一键自愈</button>');
-      if (detectedApps.gaussview) btns.push('<button class="btn sm" data-open-app="gaussview" data-target-path="' + esc(m.log_path) + '">GaussView</button>');
-      if (m.has_fchk && detectedApps.vmd) btns.push('<button class="btn sm" data-open-app="vmd" data-target-path="' + esc(m.fchk_path) + '">VMD</button>');
-      if (m.has_fchk && detectedApps.wavecraft) btns.push('<button class="btn sm" data-open-app="wavecraft" data-target-path="' + esc(m.fchk_path) + '">WaveCraft</button>');
-      if (detectedApps.molnova) btns.push('<button class="btn sm" data-open-app="molnova" data-target-path="' + esc(m.log_path) + '">MolNova</button>');
-      btns.push('<button class="btn sm" data-open-app="explorer" data-target-path="' + esc(m.log_path) + '">定位</button>');
+      if (ma.healable) btns.push('<button class="btn sm warn" type="button" data-heal-log="' + esc(m.log_path) + '">一键自愈</button>');
+      if (detectedGuiApps.gaussview) btns.push('<button class="btn sm" type="button" data-open-app="gaussview" data-target-path="' + esc(m.log_path) + '">GaussView</button>');
+      if (detectedGuiApps.molnova) btns.push('<button class="btn sm" type="button" data-open-app="molnova" data-target-path="' + esc(m.log_path) + '">MolNova</button>');
+      if (m.has_fchk && detectedGuiApps.vmd) btns.push('<button class="btn sm" type="button" data-open-app="vmd" data-target-path="' + esc(m.fchk_path) + '">VMD</button>');
+      if (m.has_fchk && detectedGuiApps.wavecraft) btns.push('<button class="btn sm" type="button" data-open-app="wavecraft" data-target-path="' + esc(m.fchk_path) + '">WaveCraft</button>');
+      btns.push('<button class="btn sm" type="button" data-open-app="explorer" data-target-path="' + esc(m.log_path) + '">定位</button>');
 
       return '<tr><td><strong>' + esc(m.stem) + '</strong></td><td>' + stOpt + '</td><td class="muted">' + esc(mb) + '</td><td>' + esc(orb) + '</td><td>' + (m.dipole_debye != null ? m.dipole_debye.toFixed(2) + ' D' : '-') + '</td><td>' + fchkCell + '</td><td>' + audCell + '</td><td>' + btns.join(' ') + '</td></tr>';
     }).join('') + '</tbody></table>';
@@ -676,7 +746,7 @@ function renderAuditPanel() {
   }
   box.innerHTML = aud.findings.map(f => {
     const act = f.healable && f.log_path
-      ? '<button class="btn sm primary" data-heal-log="' + esc(f.log_path) + '">一键自愈生成修复 .gjf</button>'
+      ? '<button class="btn sm primary" type="button" data-heal-log="' + esc(f.log_path) + '">一键自愈生成修复 .gjf</button>'
       : copyBtnHtml(f.title + '\\n' + f.detail + '\\n建议: ' + f.recommendation, '复制发给 Agent');
     return '<div class="finding ' + esc(f.severity) + '"><div class="row-between"><strong>' + esc(f.title) + '</strong>' + act + '</div>' +
       '<div style="margin-top:4px;font-size:12.5px;">' + esc(f.detail) + '</div>' +
@@ -736,7 +806,6 @@ async function generateSi(writeToDisk) {
     document.getElementById('siStatus').innerHTML = '<div class="finding critical">' + esc(res.error) + '</div>';
     return;
   }
-  lastSi = res;
   const act = document.getElementById('siActions');
   act.style.display = 'flex';
   act.innerHTML = [
@@ -744,10 +813,10 @@ async function generateSi(writeToDisk) {
     copyBtnHtml(res.markdownTable, '复制 Markdown 论文表'),
     copyBtnHtml(res.coordsFull, '复制全分子 SI 坐标附录'),
     copyBtnHtml(res.methodsDraft, '复制英文 Methods 草稿'),
-    res.outDir ? '<button class="btn sm" data-open-app="explorer" data-target-path="' + esc(res.outDir) + '">打开 SI_Bundle 文件夹</button>' : '',
+    res.outDir ? '<button class="btn sm" type="button" data-open-app="explorer" data-target-path="' + esc(res.outDir) + '">打开 SI_Bundle</button>' : '',
   ].join('');
   document.getElementById('siStatus').innerHTML = '<span class="pill ok">已汇总 ' + res.includedMolecules + ' 个收敛分子</span>' +
-    (res.outDir ? ' <span class="muted">已写入 ' + esc(res.outDir) + '（含 4 份投稿支撑文件）</span>' : ' <span class="muted">预览已就绪，点击「写入 SI_Bundle/ 文件夹」即可落盘</span>');
+    (res.outDir ? ' <span class="muted">已写入 ' + esc(res.outDir) + '（含 4 份投稿支撑文件）</span>' : ' <span class="muted">预览就绪，点击「写入 SI_Bundle/ 文件夹」即可落盘</span>');
   const pre = document.getElementById('siPreview');
   pre.style.display = 'block';
   pre.textContent = res.methodsDraft + '\\n\\n--- Coordinates Preview ---\\n' + res.coordsPreview;
@@ -764,7 +833,7 @@ function populateFchkSelector() {
     sel.innerHTML = '<option value="">当前目录暂无 .fchk（可先点击上方「一键批量 formchk」）</option>';
     return;
   }
-  sel.innerHTML = fchks.map(m => '<option value="' + esc(m.fchk_path) + '">' + esc(m.stem) + ' (' + esc(m.fchk_path) + ')</option>').join('');
+  sel.innerHTML = fchks.map(m => '<option value="' + esc(m.fchk_path) + '">' + esc(m.stem) + '</option>').join('');
 }
 
 document.getElementById('btnBatchFormchk').addEventListener('click', async () => {
@@ -787,13 +856,67 @@ document.getElementById('btnRunPpLive').addEventListener('click', async () => {
   if (!r.ok) { out.innerHTML = '<div class="finding critical">' + esc(r.error) + '</div>'; return; }
   const cards = Object.entries(r.metrics || {}).map(([k, v]) => '<div class="kpi"><div class="kpi-label">' + esc(k) + '</div><div class="kpi-val">' + esc(v) + '</div></div>').join('');
   out.innerHTML = '<div class="row" style="margin-bottom:8px;"><span class="pill ok">完成 (' + r.elapsedSec + 's)</span>' +
-    '<button class="btn sm" data-open-app="explorer" data-target-path="' + esc(r.outDir) + '">打开产物目录</button>' +
+    '<button class="btn sm" type="button" data-open-app="explorer" data-target-path="' + esc(r.outDir) + '">打开产物目录</button>' +
     copyBtnHtml(r.stdoutTail || '', '复制日志') + '</div>' +
     (cards ? '<div class="grid-5" style="margin-bottom:8px;">' + cards + '</div>' : '') +
     '<pre>' + esc(r.stdoutTail || '') + '</pre>';
 });
 
-// ================= TAB 4: LOCAL TOOLCHAIN RADAR & APP LAUNCHER =================
+// ================= TAB 4: OPEN-SOURCE & PRO SCIENTIFIC ECOSYSTEM HUB =================
+function syncDetectedGuiApps() {
+  detectedGuiApps = {};
+  for (const it of ecoItems) {
+    if (it.found && it.kind === 'gui') detectedGuiApps[it.id] = it.path;
+  }
+}
+
+function renderEcoHub() {
+  const listEl = document.getElementById('ecoList');
+  const items = ecoItems.filter(it => {
+    if (ecoFilter === 'installed') return it.found;
+    if (ecoFilter === 'missing') return !it.found;
+    if (['visualizer', 'qc_engine', 'md_prep', 'plotting'].includes(ecoFilter)) return it.category === ecoFilter;
+    return true;
+  });
+  if (!items.length) {
+    listEl.innerHTML = '<div class="muted">该分类下暂无条目。</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(it => {
+    const kindBadge = '<span class="pill ' + (it.kind === 'gui' ? 'info' : 'muted-pill') + '">' + it.kind.toUpperCase() + '</span>';
+    const licBadge = '<span class="pill muted-pill">' + esc(it.license) + '</span>';
+    const statusBadge = '<span class="pill ' + (it.found ? 'ok' : 'warn') + '">' + (it.found ? ('READY · ' + esc(it.source)) : '未安装') + '</span>';
+
+    const btns = [];
+    if (it.found) {
+      if (it.kind === 'gui') {
+        btns.push('<button class="btn sm primary" type="button" data-open-app="' + esc(it.id) + '">启动 GUI</button>');
+      }
+      if (it.path) {
+        btns.push('<button class="btn sm" type="button" data-open-app="explorer" data-target-path="' + esc(it.path) + '">定位</button>');
+      }
+      btns.push('<button class="btn sm" type="button" data-bind-app="' + esc(it.id) + '">改路径</button>');
+    } else {
+      if (it.installCmd) btns.push(copyBtnHtml(it.installCmd, '复制安装命令'));
+      if (it.homepage) btns.push('<button class="btn sm" type="button" data-open-url="' + esc(it.homepage) + '">官网/GitHub</button>');
+      btns.push('<button class="btn sm" type="button" data-bind-app="' + esc(it.id) + '">指定路径</button>');
+    }
+
+    const subPath = it.found
+      ? '<div class="eco-path">' + esc(it.path) + '</div>'
+      : (it.installCmd ? '<div class="eco-path">安装参考: ' + esc(it.installCmd) + '</div>' : '');
+
+    return '<div class="eco-row">' +
+      '<div class="eco-info">' +
+        '<div class="eco-title"><strong>' + esc(it.name) + '</strong>' + kindBadge + licBadge + '</div>' +
+        '<div class="muted">' + esc(it.desc) + '</div>' +
+        subPath +
+      '</div>' +
+      '<div class="eco-actions">' + statusBadge + '<div class="eco-btn-row">' + btns.join('') + '</div></div>' +
+    '</div>';
+  }).join('');
+}
+
 async function loadDoctor() {
   const sumEl = document.getElementById('doctorSummary');
   const res = await apiPost('/api/doctor', {});
@@ -801,32 +924,17 @@ async function loadDoctor() {
   const rep = res.report || {};
   const gate2 = rep.security_gates?.layer_2_host_execution_gate || {};
   const pill = document.getElementById('execGatePill');
-  pill.textContent = gate2.GAUSSIAN_ALLOW_REAL_EXECUTION ? 'G16 EXEC ARMED' : 'SAFE COMPUTE GATE';
+  pill.textContent = gate2.GAUSSIAN_ALLOW_REAL_EXECUTION ? 'G16 EXEC ARMED' : 'SAFE GATE';
   pill.className = 'pill ' + (gate2.GAUSSIAN_ALLOW_REAL_EXECUTION ? 'warn' : 'ok');
 
-  const plat = rep.platform || {}, sum = rep.summary || {};
+  ecoItems = rep.ecosystem || [];
+  syncDetectedGuiApps();
+  const foundCnt = ecoItems.filter(x => x.found).length;
+  const plat = rep.platform || {};
   sumEl.textContent = (plat.system || '') + ' ' + (plat.machine || '') + ' · Python ' + (plat.python_version || '') +
-    ' · Service v' + (rep.server_version || '${SUITE_VERSION}') + ' · ' + (sum.pass ?? 0) + ' pass / ' + (sum.warn ?? 0) + ' warn';
+    ' · 已就绪 ' + foundCnt + ' / ' + ecoItems.length + ' 款科研软件 · 持久化配置: ' + (rep.overrideFile || '~/.gaussian-dsh/apps.json');
 
-  detectedApps = {};
-  const execs = rep.executables || {};
-  if (execs.vmd?.found) detectedApps.vmd = execs.vmd.path;
-  if (execs.multiwfn?.found) detectedApps.multiwfn = execs.multiwfn.path;
-
-  document.getElementById('doctorCore').innerHTML = Object.entries(execs).map(([k, v]) => {
-    const ok = Boolean(v?.found && v?.executable !== false);
-    const launchBtn = (ok && (k === 'vmd' || k === 'multiwfn'))
-      ? '<button class="btn sm" data-open-app="' + esc(k) + '">启动</button>' : '';
-    return '<div class="tool-row"><div><strong>' + esc(k) + '</strong><div class="muted">' + esc(v?.path || 'not detected') + '</div></div><div class="row">' + launchBtn + '<span class="pill ' + (ok ? 'ok' : 'warn') + '">' + (ok ? 'READY' : 'MISSING') + '</span></div></div>';
-  }).join('');
-
-  const comps = rep.companions || {};
-  Object.entries(comps).forEach(([k, v]) => { if (v?.found) detectedApps[k] = v.path; });
-  document.getElementById('doctorCompanions').innerHTML = Object.entries(comps).map(([k, v]) => {
-    const ok = Boolean(v?.found);
-    const launchBtn = ok ? '<button class="btn sm" data-open-app="' + esc(k) + '">启动</button>' : '';
-    return '<div class="tool-row"><div><strong>' + esc(k.toUpperCase()) + '</strong><div class="muted">' + esc(v?.path || 'PATH / 环境变量未检测到') + '</div></div><div class="row">' + launchBtn + '<span class="pill ' + (ok ? 'ok' : '') + '">' + (ok ? 'FOUND' : 'N/A') + '</span></div></div>';
-  }).join('');
+  renderEcoHub();
 
   const pkgs = rep.python_packages || {};
   document.getElementById('doctorPkgs').innerHTML = '<div class="muted" style="margin-bottom:5px;">Python 科研依赖:</div><div class="row">' +
@@ -836,7 +944,7 @@ async function loadDoctor() {
   document.getElementById('doctorFixes').innerHTML = checks.length ? checks.map(c =>
     '<div class="finding warning"><div class="row-between"><strong>' + esc(c.summary) + '</strong>' +
     (c.remediation_cmd ? copyBtnHtml(c.remediation_cmd, '复制修复命令') : '') + '</div>' +
-    (c.remediation_cmd ? '<div class="muted" style="margin-top:4px;"><code>' + esc(c.remediation_cmd) + '</code></div>' : '') + '</div>'
+    (c.remediation_cmd ? '<div class="eco-path">' + esc(c.remediation_cmd) + '</div>' : '') + '</div>'
   ).join('') : '';
 
   if (lastCampaign) renderPipelineTable();
@@ -851,8 +959,8 @@ document.getElementById('btnLoadAudit').addEventListener('click', async () => {
 });
 
 const I18N = {
-  zh: { pickFolder: '选择计算目录...', scanBtn: '扫描', tabPipeline: '课题流水线', tabAudit: '审稿审计与自愈', tabSi: 'SI 打包与批量后处理', tabTools: '本地工具链与唤起' },
-  en: { pickFolder: 'Select Folder...', scanBtn: 'Scan', tabPipeline: 'Pipeline Matrix', tabAudit: 'Audit & Self-Heal', tabSi: 'SI & Batch', tabTools: 'Toolchain & Launch' }
+  zh: { pickFolder: '选择目录...', scanBtn: '扫描', tabPipeline: '课题流水线', tabAudit: '审稿审计与自愈', tabSi: 'SI 打包与后处理', tabHub: '科研软件聚合中心' },
+  en: { pickFolder: 'Select Folder...', scanBtn: 'Scan', tabPipeline: 'Pipeline Matrix', tabAudit: 'Audit & Heal', tabSi: 'SI & Batch', tabHub: 'Software Hub' }
 };
 document.getElementById('btnLang').addEventListener('click', () => {
   lang = lang === 'zh' ? 'en' : 'zh';

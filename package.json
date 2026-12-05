@@ -1,6 +1,6 @@
 {
   "name": "@yangdw2024/gp",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "description": "DSH & Antigravity 2.0 plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, serial job management, BSE basis sets, Multiwfn/VMD post-processing (orbital/ESP/RDG/MPP).",
   "icon": "./icon.svg",

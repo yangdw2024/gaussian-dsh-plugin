@@ -36,10 +36,7 @@ function startSelfReloadWatcher(directory, onChanged) {
   const timer = setInterval(() => {
     const current = snapshot();
     if (!current) return;
-    if (!baseline) {
-      baseline = current;
-      return;
-    }
+    if (!baseline) { baseline = current; return; }
     if (current !== baseline) {
       if (current !== pendingSig) {
         pendingSig = current;
@@ -93,15 +90,17 @@ export async function startServer({
   registerPostOnly('/api/projects/save', data => activeService.saveProject(data));
   registerPostOnly('/api/projects/remove', data => activeService.removeProject(data));
   registerPostOnly('/api/dialog/pick-folder', () => activeService.pickFolder());
+  registerPostOnly('/api/dialog/pick-file', () => activeService.pickExecutable());
   registerPostOnly('/api/campaign/scan', data => activeService.scanCampaign(data));
   registerPostOnly('/api/campaign/auto-heal', data => activeService.autoHeal(data));
   registerPostOnly('/api/campaign/export-si', data => activeService.exportSi(data));
   registerPostOnly('/api/doctor', data => activeService.doctor(data));
+  registerPostOnly('/api/apps/set-path', data => activeService.setAppPath(data));
   registerPostOnly('/api/postprocess/formchk', data => activeService.runFormchk(data));
   registerPostOnly('/api/postprocess/batch-formchk', data => activeService.batchFormchk(data));
-  registerPostOnly('/api/postprocess/recipe', data => activeService.postprocessRecipe(data));
   registerPostOnly('/api/postprocess/run', data => activeService.runPostprocessLive(data));
   registerPostOnly('/api/app/open', data => activeService.openInApp(data));
+  registerPostOnly('/api/app/open-url', data => activeService.openUrl(data));
   registerPostOnly('/api/audit/list', data => activeService.listAudit(data));
   registerPostOnly('/api/clipboard/copy', data => activeService.clipboardCopy(data));
 

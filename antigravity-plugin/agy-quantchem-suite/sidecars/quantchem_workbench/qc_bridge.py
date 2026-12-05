@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Stateless JSON-over-stdio bridge for QuantChem Suite Antigravity Sidecar (v0.7.0).
+"""Stateless JSON-over-stdio bridge for QuantChem Suite Antigravity Sidecar (v0.8.0).
 
-Mission Control capabilities:
-- Batch campaign scanning + peer-reviewer scientific consistency audit
-- Self-healing .gjf recovery generator (l301 genecp, l502 xqc, l9999 calcfc, l103 cartesian, imag freq)
-- Publication Supporting Information (SI_Bundle) exporter (XYZ appendix, tables, Methods draft)
-- Safe batch `formchk` (.chk -> .fchk) & quantitative Multiwfn extractor (16M cube grid guard)
-- Cross-platform toolchain & companion app radar (Gaussian, GaussView, Multiwfn, VMD, ORCA, GROMACS,
-  RDKit, Open Babel, CalChem, MolForge, WaveCraft, MolNova, Origin)
+Zero dead code, zero hardcoded machine paths:
+- Live OS PATH refresh (reads Windows User+Machine Registry PATH so newly added env vars sync immediately)
+- Persistent user-local app path overrides (`~/.gaussian-dsh/apps.json`, preserved across all upgrades)
+- 19-tool Open-Source & Pro Computational Chemistry Ecosystem Hub (strictly separates GUI vs CLI)
+- Batch campaign scanning + peer-reviewer consistency audit + self-healing .gjf + SI_Bundle exporter
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -19,7 +18,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 def _ensure_repo_on_path() -> Path:
@@ -54,40 +53,276 @@ GRID_PRESETS: Dict[str, Dict[str, Any]] = {
     "fine": {"code": 3, "axis": 240, "total": 13_824_000},
 }
 
+# Curated Open-Source & Pro Computational Chemistry Ecosystem Catalog (zero hardcoded paths)
+ECOSYSTEM_CATALOG: List[Dict[str, Any]] = [
+    # --- QC / DFT Engines (CLI) ---
+    {
+        "id": "gaussian", "name": "Gaussian 16", "category": "qc_engine", "kind": "cli",
+        "license": "Commercial", "envVar": "GAUSSIAN_EXE", "bins": ["g16", "g16.exe", "g09"],
+        "desc": "主流 DFT / TD-DFT / 频率与热力学量化计算引擎",
+        "homepage": "https://gaussian.com/", "installCmd": "",
+    },
+    {
+        "id": "orca", "name": "ORCA", "category": "qc_engine", "kind": "cli",
+        "license": "Academic Free", "envVar": "QUANTCHEM_ORCA_EXE", "bins": ["orca", "orca.exe"],
+        "desc": "德国马普所顶尖量化引擎（DLPNO-CCSD(T)、高效并行 DFT/TD-DFT）",
+        "homepage": "https://orcaforum.kofo.mpg.de/", "installCmd": "",
+    },
+    {
+        "id": "xtb", "name": "xTB (Grimme)", "category": "qc_engine", "kind": "cli",
+        "license": "LGPL-3.0", "envVar": "QUANTCHEM_XTB_EXE", "bins": ["xtb", "xtb.exe"],
+        "desc": "GFN2-xTB 半经验紧束缚引擎，大分子构象筛选与预优化神器",
+        "homepage": "https://github.com/grimme-lab/xtb", "installCmd": "conda install -c conda-forge xtb",
+    },
+    {
+        "id": "pyscf", "name": "PySCF", "category": "qc_engine", "kind": "cli",
+        "license": "Apache-2.0", "envVar": "", "pyPkg": "pyscf", "bins": [],
+        "desc": "顶级开源 Python 量子化学库（DFT / CASSCF / CCSD / 周期体系）",
+        "homepage": "https://github.com/pyscf/pyscf", "installCmd": "pip install pyscf",
+    },
+    {
+        "id": "psi4", "name": "Psi4", "category": "qc_engine", "kind": "cli",
+        "license": "LGPL-3.0", "envVar": "QUANTCHEM_PSI4_EXE", "pyPkg": "psi4", "bins": ["psi4"],
+        "desc": "开源高精度从头算量化软件（SAPT 弱相互作用分解王牌）",
+        "homepage": "https://github.com/psi4/psi4", "installCmd": "conda install -c conda-forge psi4",
+    },
+    {
+        "id": "calchem", "name": "CalChem", "category": "qc_engine", "kind": "cli",
+        "license": "MIT", "envVar": "QUANTCHEM_CALCHEM_EXE", "bins": ["calchem", "calchem-cli"],
+        "desc": "Rust 原生量子化学计算内核 + Gaussian/ORCA/PySCF 适配器",
+        "homepage": "https://github.com/yangdw2024/CalChem", "installCmd": "pip install calchem",
+    },
+    # --- Wavefunction & 3D Visualizers (GUI) ---
+    {
+        "id": "gaussview", "name": "GaussView", "category": "visualizer", "kind": "gui",
+        "license": "Commercial", "envVar": "QUANTCHEM_GAUSSVIEW_EXE", "bins": ["gview.exe", "gview", "gv"],
+        "desc": "Gaussian 官方建模、振动模式查看与二面角量测桌面软件",
+        "homepage": "https://gaussian.com/gaussview6/", "installCmd": "",
+    },
+    {
+        "id": "multiwfn", "name": "Multiwfn 3.8", "category": "visualizer", "kind": "gui",
+        "license": "Academic Free", "envVar": "MULTIWFN_EXE", "bins": ["Multiwfn.exe", "Multiwfn", "Multiwfn_noGUI"],
+        "desc": "波函数分析瑞士军刀（ESP、HOMO/LUMO、RDG/IGMH、MPP、空穴-电子）",
+        "homepage": "http://sobereva.com/multiwfn/", "installCmd": "",
+    },
+    {
+        "id": "vmd", "name": "VMD", "category": "visualizer", "kind": "gui",
+        "license": "Academic Free", "envVar": "VMD_EXE", "bins": ["vmd.exe", "vmd"],
+        "desc": "出版级分子轨道、ESP 等值面与 MD 轨迹离线 Tachyon 渲染器",
+        "homepage": "https://www.ks.uiuc.edu/Research/vmd/", "installCmd": "",
+    },
+    {
+        "id": "avogadro2", "name": "Avogadro 2", "category": "visualizer", "kind": "gui",
+        "license": "BSD-3-Clause", "envVar": "QUANTCHEM_AVOGADRO2_EXE", "bins": ["avogadro2.exe", "avogadro2"],
+        "desc": "跨平台开源 3D 分子编辑器与轨道可视化工具",
+        "homepage": "https://github.com/OpenChemistry/avogadrolibs", "installCmd": "winget install OpenChemistry.Avogadro2",
+    },
+    {
+        "id": "pymol", "name": "PyMOL", "category": "visualizer", "kind": "gui",
+        "license": "Open-Source", "envVar": "QUANTCHEM_PYMOL_EXE", "bins": ["pymol.exe", "pymol"],
+        "desc": "高质量开源生物大分子与有机分子光线追踪渲染软件",
+        "homepage": "https://github.com/schrodinger/pymol-open-source", "installCmd": "conda install -c conda-forge pymol-open-source",
+    },
+    {
+        "id": "molnova", "name": "MolNova", "category": "visualizer", "kind": "gui",
+        "license": "MIT", "envVar": "QUANTCHEM_MOLNOVA_EXE", "bins": ["molnova.exe", "molnova"],
+        "desc": "Rust + wgpu/WGSL 原生高性能分子、轨迹与体积等值面桌面端",
+        "homepage": "https://github.com/yangdw2024/MolNova", "installCmd": "git clone https://github.com/yangdw2024/MolNova.git",
+    },
+    {
+        "id": "wavecraft", "name": "WaveCraft", "category": "visualizer", "kind": "gui",
+        "license": "MIT", "envVar": "QUANTCHEM_WAVECRAFT_EXE", "bins": ["wavecraft.exe", "wavecraft", "WaveCraft.exe"],
+        "desc": "Rust + React 19 / Three.js WebGL Multiwfn 3.8 现代波函数工作台",
+        "homepage": "https://github.com/yangdw2024/WaveCraft", "installCmd": "git clone https://github.com/yangdw2024/WaveCraft.git",
+    },
+    {
+        "id": "molforge", "name": "MolForge Studio", "category": "visualizer", "kind": "gui",
+        "license": "MIT", "envVar": "QUANTCHEM_MOLFORGE_EXE", "bins": ["MolForge Studio.exe", "molforge-studio.exe", "molforge.exe", "molforge"],
+        "desc": "AI 辅助 2D/3D 分子构筑、检查与本地 QC/MD 引擎编排工作台",
+        "homepage": "https://github.com/yangdw2024/MolForge", "installCmd": "git clone https://github.com/yangdw2024/MolForge.git",
+    },
+    # --- MD & Structure Prep (CLI) ---
+    {
+        "id": "gromacs", "name": "GROMACS", "category": "md_prep", "kind": "cli",
+        "license": "LGPL-2.1", "envVar": "QUANTCHEM_GROMACS_EXE", "bins": ["gmx", "gmx.exe", "gmx_mpi", "gmx_d"],
+        "desc": "GPU 加速全原子分子动力学引擎（OPV 退火形貌/共混相分离主力）",
+        "homepage": "https://www.gromacs.org/", "installCmd": "conda install -c conda-forge gromacs",
+    },
+    {
+        "id": "lammps", "name": "LAMMPS", "category": "md_prep", "kind": "cli",
+        "license": "GPL-2.0", "envVar": "QUANTCHEM_LAMMPS_EXE", "bins": ["lmp", "lmp.exe", "lmp_serial", "lmp_mpi"],
+        "desc": "大规模经典/反应力场（ReaxFF）分子动力学模拟器",
+        "homepage": "https://github.com/lammps/lammps", "installCmd": "conda install -c conda-forge lammps",
+    },
+    {
+        "id": "packmol", "name": "Packmol", "category": "md_prep", "kind": "cli",
+        "license": "MIT", "envVar": "QUANTCHEM_PACKMOL_EXE", "bins": ["packmol", "packmol.exe"],
+        "desc": "分子动力学初始随机混合盒子构建工具",
+        "homepage": "https://github.com/m3g/packmol", "installCmd": "conda install -c conda-forge packmol",
+    },
+    {
+        "id": "openbabel", "name": "Open Babel", "category": "md_prep", "kind": "cli",
+        "license": "GPL-2.0", "envVar": "OBABEL_EXE", "bins": ["obabel", "obabel.exe"],
+        "desc": "百余种化学文件格式互转与力场构象生成工具",
+        "homepage": "https://github.com/openbabel/openbabel", "installCmd": "conda install -c conda-forge openbabel",
+    },
+    # --- Plotting (GUI) ---
+    {
+        "id": "origin", "name": "Origin / OriginPro", "category": "plotting", "kind": "gui",
+        "license": "Commercial", "envVar": "QUANTCHEM_ORIGIN_EXE", "bins": ["Origin64.exe", "Origin964.exe", "Origin.exe"],
+        "desc": "科研论文级数据分析与可编辑多图排版软件",
+        "homepage": "https://www.originlab.com/", "installCmd": "",
+    },
+]
 
-def _probe_companions() -> Dict[str, Dict[str, Any]]:
+
+def _apps_override_file() -> Path:
+    return Path.home() / ".gaussian-dsh" / "apps.json"
+
+
+def _load_app_overrides() -> Dict[str, str]:
+    p = _apps_override_file()
+    if not p.exists():
+        return {}
+    try:
+        raw = p.read_text(encoding="utf-8-sig")
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return {str(k).lower(): str(v).strip() for k, v in data.items() if str(v).strip()}
+    except Exception:
+        pass
+    return {}
+
+
+def _save_app_override(app_id: str, exe_path: Optional[str]) -> Dict[str, str]:
+    overrides = _load_app_overrides()
+    key = app_id.strip().lower()
+    if exe_path and exe_path.strip():
+        overrides[key] = str(Path(exe_path.strip()).expanduser().resolve())
+    else:
+        overrides.pop(key, None)
+    p = _apps_override_file()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(overrides, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return overrides
+
+
+def _get_live_search_path() -> str:
+    """Combine process PATH with live Windows Registry User+Machine PATH so env updates sync without IDE restart."""
+    parts: List[str] = []
+    seen: set[str] = set()
+
+    def add_path_str(raw: Optional[str]) -> None:
+        if not raw:
+            return
+        for item in raw.split(os.pathsep):
+            t = item.strip()
+            key = t.lower() if os.name == "nt" else t
+            if t and key not in seen:
+                seen.add(key)
+                parts.append(t)
+
+    if os.name == "nt":
+        try:
+            import winreg
+            for hive, subkey in (
+                (winreg.HKEY_CURRENT_USER, r"Environment"),
+                (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+            ):
+                try:
+                    with winreg.OpenKey(hive, subkey) as k:
+                        val, _ = winreg.QueryValueEx(k, "Path")
+                        add_path_str(os.path.expandvars(str(val)))
+                except OSError:
+                    pass
+        except Exception:
+            pass
+
+    add_path_str(os.environ.get("PATH", ""))
+    return os.pathsep.join(parts)
+
+
+def _probe_ecosystem() -> List[Dict[str, Any]]:
     from backend.config import settings
 
-    checks = {
-        "gaussview": ("gview", "gview.exe", "gv"),
-        "orca": ("orca",),
-        "gromacs": ("gmx", "gmx_mpi", "gmx_d"),
-        "calchem": ("calchem", "calchem-cli"),
-        "molforge": ("molforge",),
-        "wavecraft": ("wavecraft", "wavecraft-cli"),
-        "molnova": ("molnova",),
-        "origin": ("Origin64", "Origin964", "Origin"),
+    live_path = _get_live_search_path()
+    overrides = _load_app_overrides()
+    results: List[Dict[str, Any]] = []
+
+    core_settings_map = {
+        "gaussian": getattr(settings, "gaussian_exe", None),
+        "multiwfn": getattr(settings, "multiwfn_exe", None),
+        "vmd": getattr(settings, "vmd_exe", None),
+        "openbabel": getattr(settings, "obabel_exe", None),
     }
-    out: Dict[str, Dict[str, Any]] = {}
-    for key, names in checks.items():
-        hit = os.environ.get(f"QUANTCHEM_{key.upper()}_EXE", "").strip() or None
-        if hit and not Path(hit).exists():
-            hit = None
+
+    for spec in ECOSYSTEM_CATALOG:
+        aid = spec["id"]
+        hit: Optional[str] = None
+        source = "none"
+
+        # 1. User-local persistent override (~/.gaussian-dsh/apps.json)
+        ov = overrides.get(aid)
+        if ov and Path(ov).exists():
+            hit = ov
+            source = "custom"
+
+        # 2. Explicit environment variable
+        if not hit and spec.get("envVar"):
+            ev = os.environ.get(spec["envVar"], "").strip()
+            if ev and Path(ev).exists():
+                hit = ev
+                source = "env"
+
+        # 3. Live OS PATH (including Windows Registry User PATH)
         if not hit:
-            for n in names:
-                found = shutil.which(n)
+            for b in spec.get("bins", []):
+                found = shutil.which(b, path=live_path)
                 if found:
                     hit = found
+                    source = "path"
                     break
-        # Sibling GaussView next to g16 executable
-        if key == "gaussview" and not hit:
-            g16_exe = getattr(settings, "gaussian_exe", None)
+
+        # 4. Backend auto-detected settings (Gaussian / Multiwfn / VMD / Open Babel / sibling GaussView)
+        if not hit and aid in core_settings_map:
+            cand = core_settings_map[aid]
+            if cand and Path(cand).exists():
+                hit = str(cand)
+                source = "auto"
+
+        if not hit and aid == "gaussview":
+            g16_exe = core_settings_map.get("gaussian")
             if g16_exe:
                 gv_cand = Path(g16_exe).resolve().parent / ("gview.exe" if os.name == "nt" else "gview")
                 if gv_cand.exists():
                     hit = str(gv_cand)
-        out[key] = {"found": bool(hit), "path": hit}
-    return out
+                    source = "auto"
+
+        # 5. Python package probe (PySCF / Psi4)
+        if not hit and spec.get("pyPkg"):
+            try:
+                pspec = importlib.util.find_spec(spec["pyPkg"])
+                if pspec and pspec.origin:
+                    hit = str(Path(pspec.origin).parent)
+                    source = "python"
+            except Exception:
+                pass
+
+        results.append({
+            "id": aid,
+            "name": spec["name"],
+            "category": spec["category"],
+            "kind": spec["kind"],
+            "license": spec["license"],
+            "desc": spec["desc"],
+            "homepage": spec["homepage"],
+            "installCmd": spec["installCmd"],
+            "found": bool(hit),
+            "path": hit,
+            "source": source,
+        })
+
+    return results
 
 
 def handle_campaign_scan(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -110,16 +345,12 @@ def handle_auto_heal(payload: Dict[str, Any]) -> Dict[str, Any]:
     log_path = str(payload.get("logPath") or "").strip()
     if not log_path:
         return {"ok": False, "error": "Missing logPath for auto-heal."}
-    strategy = str(payload.get("strategy") or "auto").strip()
-    mem = str(payload.get("mem") or "8GB").strip() or "8GB"
-    nproc = int(payload.get("nproc", 8))
-    heavy_basis = str(payload.get("heavyBasis") or "SDD").strip() or "SDD"
     res = generate_healed_gjf(
         log_path,
-        strategy=strategy,
-        mem=mem,
-        nproc=nproc,
-        heavy_basis=heavy_basis,
+        strategy=str(payload.get("strategy") or "auto").strip(),
+        mem=str(payload.get("mem") or "8GB").strip() or "8GB",
+        nproc=int(payload.get("nproc", 8)),
+        heavy_basis=str(payload.get("heavyBasis") or "SDD").strip() or "SDD",
     )
     if payload.get("saveToDisk"):
         out_path = Path(str(payload.get("outputPath") or res["suggestedPath"])).expanduser().resolve()
@@ -148,8 +379,25 @@ def handle_doctor(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     check_path = (payload.get("checkPath") or "").strip() or None
     report = run_doctor(check_path=check_path)
-    report["companions"] = _probe_companions()
+    report["ecosystem"] = _probe_ecosystem()
+    report["overrideFile"] = str(_apps_override_file())
     return {"ok": True, "report": report}
+
+
+def handle_set_app_path(payload: Dict[str, Any]) -> Dict[str, Any]:
+    app_id = str(payload.get("appId") or "").strip().lower()
+    valid_ids = {s["id"] for s in ECOSYSTEM_CATALOG}
+    if app_id not in valid_ids:
+        return {"ok": False, "error": f"Unknown appId: {app_id}"}
+    exe_path = payload.get("exePath")
+    if exe_path is not None and str(exe_path).strip():
+        target = Path(str(exe_path).strip()).expanduser().resolve()
+        if not target.exists():
+            return {"ok": False, "error": f"Executable not found: {target}"}
+        _save_app_override(app_id, str(target))
+    else:
+        _save_app_override(app_id, None)
+    return {"ok": True, "ecosystem": _probe_ecosystem(), "overrideFile": str(_apps_override_file())}
 
 
 def handle_run_formchk(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -256,7 +504,7 @@ def _parse_multiwfn_metrics(stdout_text: str) -> Dict[str, Any]:
     return metrics
 
 
-def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
+def _build_mw_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
     kind = str(payload.get("kind") or "esp").strip().lower()
     grid = str(payload.get("grid") or "medium").strip().lower()
     if grid not in GRID_PRESETS:
@@ -270,7 +518,6 @@ def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
         axis_desc = f"{nx_i} x {ny_i} x {nz_i}"
     else:
         axis = GRID_PRESETS[grid]["axis"]
-        nx_i = ny_i = nz_i = axis
         total_points = GRID_PRESETS[grid]["total"]
         axis_desc = f"{axis} x {axis} x {axis}"
 
@@ -295,7 +542,7 @@ def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
     elif kind == "mpp":
         mw_input = "100\n21\nMPP\nh\ny\n\nq\n"
     elif kind == "esp":
-        mw_input = f"12\n0\n-1\nq\n"
+        mw_input = "12\n0\n-1\nq\n"
     elif kind == "orbitals":
         mw_input = f"5\n4\n{mo_index}\n{gcode}\n2\n0\nq\n"
     elif kind == "rdg":
@@ -303,17 +550,21 @@ def handle_postprocess_recipe(payload: Dict[str, Any]) -> Dict[str, Any]:
     else:
         return {"ok": False, "error": f"Unsupported postprocess kind: {kind!r}"}
 
-    return {
-        "ok": True,
-        "kind": kind,
-        "grid_guard": grid_guard,
-        "multiwfn_input": mw_input if within_limit else "",
-    }
+    return {"ok": True, "kind": kind, "grid_guard": grid_guard, "multiwfn_input": mw_input if within_limit else ""}
 
 
 def handle_postprocess_run(payload: Dict[str, Any]) -> Dict[str, Any]:
     from backend.config import settings
     from backend.encoding_utils import decode_bytes_smart
+
+    recipe = _build_mw_recipe(payload)
+    if not recipe.get("ok"):
+        return recipe
+    if not recipe["grid_guard"]["within_limit"]:
+        return {"ok": False, "error": recipe["grid_guard"]["recommendation"], "grid_guard": recipe["grid_guard"]}
+
+    if payload.get("dryRun"):
+        return recipe
 
     wf_raw = str(payload.get("filePath") or "").strip()
     if not wf_raw:
@@ -321,12 +572,6 @@ def handle_postprocess_run(payload: Dict[str, Any]) -> Dict[str, Any]:
     wf_path = Path(wf_raw).expanduser().resolve()
     if not wf_path.exists() or wf_path.suffix.lower() not in ALLOWED_WAVEFUNCTION_SUFFIXES:
         return {"ok": False, "error": f"Valid wavefunction file not found: {wf_path}"}
-
-    recipe = handle_postprocess_recipe(payload)
-    if not recipe.get("ok"):
-        return recipe
-    if not recipe["grid_guard"]["within_limit"]:
-        return {"ok": False, "error": recipe["grid_guard"]["recommendation"], "grid_guard": recipe["grid_guard"]}
 
     mw_exe = getattr(settings, "multiwfn_exe", None)
     if not mw_exe or not Path(mw_exe).exists():
@@ -376,18 +621,17 @@ def handle_audit_list(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def handle_resolve_app(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Resolve an allowed scientific desktop app executable path for safe launching."""
-    from backend.config import settings
-
+    """Resolve an allowed GUI desktop app executable path for safe launching."""
     app_id = str(payload.get("app") or "").strip().lower()
-    comps = _probe_companions()
-    if app_id in comps and comps[app_id]["found"]:
-        return {"ok": True, "app": app_id, "exe": comps[app_id]["path"]}
-    if app_id == "vmd" and getattr(settings, "vmd_exe", None) and Path(settings.vmd_exe).exists():
-        return {"ok": True, "app": "vmd", "exe": str(settings.vmd_exe)}
-    if app_id == "multiwfn" and getattr(settings, "multiwfn_exe", None) and Path(settings.multiwfn_exe).exists():
-        return {"ok": True, "app": "multiwfn", "exe": str(settings.multiwfn_exe)}
-    return {"ok": False, "error": f"Desktop app '{app_id}' is not detected on this machine."}
+    eco = {item["id"]: item for item in _probe_ecosystem()}
+    item = eco.get(app_id)
+    if not item:
+        return {"ok": False, "error": f"Unknown app '{app_id}'."}
+    if item["kind"] != "gui":
+        return {"ok": False, "error": f"'{item['name']}' is a CLI engine (not a desktop GUI); use 'Locate' to open its folder."}
+    if not item["found"] or not item["path"]:
+        return {"ok": False, "error": f"Desktop app '{item['name']}' is not installed or not in PATH."}
+    return {"ok": True, "app": app_id, "name": item["name"], "exe": item["path"]}
 
 
 HANDLERS = {
@@ -395,9 +639,9 @@ HANDLERS = {
     "auto_heal": handle_auto_heal,
     "export_si": handle_export_si,
     "doctor": handle_doctor,
+    "set_app_path": handle_set_app_path,
     "run_formchk": handle_run_formchk,
     "batch_formchk": handle_batch_formchk,
-    "postprocess_recipe": handle_postprocess_recipe,
     "postprocess_run": handle_postprocess_run,
     "audit_list": handle_audit_list,
     "resolve_app": handle_resolve_app,

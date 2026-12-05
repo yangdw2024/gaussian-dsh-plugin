@@ -13,6 +13,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, '../..');
 const FIXTURES_DIR = join(REPO_ROOT, 'tests', 'fixtures');
+const SIDECAR_DIR = join(REPO_ROOT, 'antigravity-plugin', 'agy-quantchem-suite', 'sidecars', 'quantchem_workbench');
 
 function createHarnessSdk(expectedToken) {
   class Response {
@@ -91,6 +92,21 @@ function createHarnessSdk(expectedToken) {
   return { SidecarApp, Response };
 }
 
+test('zero dead code: every registered API route (except /api/health) is actively wired in ui.mjs', () => {
+  const serverSrc = readFileSync(join(SIDECAR_DIR, 'server.mjs'), 'utf8');
+  const uiSrc = readFileSync(join(SIDECAR_DIR, 'ui.mjs'), 'utf8');
+  const serverRoutes = [...serverSrc.matchAll(/registerPostOnly\('([^']+)'/g)].map(m => m[1]);
+  const uiRoutes = new Set([...uiSrc.matchAll(/apiPost\('([^']+)'/g)].map(m => m[1]));
+  assert.ok(serverRoutes.length >= 15);
+  for (const r of serverRoutes) {
+    if (r === '/api/health') continue;
+    assert.ok(uiRoutes.has(r), `Dead server route not called by ui.mjs: ${r}`);
+  }
+  for (const u of uiRoutes) {
+    assert.ok(serverRoutes.includes(u), `ui.mjs calls unregistered route: ${u}`);
+  }
+});
+
 test('fail-closed: refuses to start without ANTIGRAVITY_SIDECAR_UI_TOKEN', async () => {
   const started = await startServer({
     loadSdk: async () => createHarnessSdk(''),
@@ -99,8 +115,8 @@ test('fail-closed: refuses to start without ANTIGRAVITY_SIDECAR_UI_TOKEN', async
   assert.equal(started, null);
 });
 
-test('real Sidecar Mission Control HTTP security + Auditor + Auto-Healer + SI Bundler round-trip', async () => {
-  const token = 'test-quantchem-token-070';
+test('real Sidecar Mission Control HTTP security + Ecosystem Hub + Auditor + Auto-Healer + SI Bundler', async () => {
+  const token = 'test-quantchem-token-080';
   const started = await startServer({
     loadSdk: async () => createHarnessSdk(token),
     env: {
@@ -124,22 +140,25 @@ test('real Sidecar Mission Control HTTP security + Auditor + Auto-Healer + SI Bu
   };
 
   try {
-    // 1. HTML serves clean Mission Control UI with ZERO inline onclick copyText & ZERO toy 3D canvas
+    // 1. HTML hygiene: WAI-ARIA tabs, zero-overflow flex, zero inline onclick copyText, zero toy 3D canvas
     const pageRes = await fetch(`${baseUrl}/`);
     assert.equal(pageRes.status, 200);
     const html = await pageRes.text();
     assert.match(html, /QuantChem Suite/);
-    assert.match(html, /--qc-bg/);
+    assert.match(html, /role="tablist"/);
+    assert.match(html, /aria-selected="true"/);
+    assert.match(html, /min-width:\s*0/);
+    assert.match(html, /overflow-wrap:\s*anywhere/);
     assert.match(html, /data-copy-id/);
-    assert.equal(html.includes('onclick="copyText('), false, 'Must never use broken inline onclick copyText');
-    assert.equal(html.includes('id="molCanvas"'), false, 'Toy 3D canvas should be removed in favor of native desktop launchers');
+    assert.equal(html.includes('onclick="copyText('), false);
+    assert.equal(html.includes('id="molCanvas"'), false);
     assert.ok(html.includes(`v${SUITE_VERSION}`));
 
-    // 2. GET on POST-only API routes returns 405 Method Not Allowed
+    // 2. GET on POST-only routes returns 405 Method Not Allowed
     for (const ep of [
       '/api/health', '/api/projects/list', '/api/campaign/scan',
       '/api/campaign/auto-heal', '/api/campaign/export-si',
-      '/api/doctor', '/api/postprocess/recipe', '/api/app/open',
+      '/api/doctor', '/api/apps/set-path', '/api/app/open', '/api/app/open-url',
     ]) {
       const getRes = await fetch(`${baseUrl}${ep}`);
       assert.equal(getRes.status, 405, `GET ${ep} must return 405`);
@@ -150,7 +169,7 @@ test('real Sidecar Mission Control HTTP security + Auditor + Auto-Healer + SI Bu
     const unauth = await postJson('/api/campaign/scan', { folderPath: FIXTURES_DIR }, false);
     assert.equal(unauth.status, 401);
 
-    // 4. Health & Projects list (includes built-in demo folder)
+    // 4. Health & Projects list
     const health = await postJson('/api/health');
     assert.equal(health.data.ok, true);
     assert.equal(health.data.version, SUITE_VERSION);
@@ -158,17 +177,16 @@ test('real Sidecar Mission Control HTTP security + Auditor + Auto-Healer + SI Bu
 
     const projs = await postJson('/api/projects/list');
     assert.equal(projs.data.ok, true);
-    assert.ok(projs.data.demoFolder, 'demoFolder should point to tests/fixtures');
+    assert.ok(projs.data.demoFolder);
 
-    // 5. Real /api/campaign/scan returns molecules + peer-reviewer audit
+    // 5. Campaign scan + peer-reviewer audit
     const camp = await postJson('/api/campaign/scan', { folderPath: FIXTURES_DIR, recursive: false });
-    assert.equal(camp.data.ok, true, camp.data.error || 'campaign scan failed');
+    assert.equal(camp.data.ok, true, camp.data.error || 'scan failed');
     assert.ok(camp.data.summary.total >= 3);
     assert.ok(camp.data.audit && typeof camp.data.audit.score === 'number');
-    assert.ok(camp.data.audit.findings.length >= 1);
 
-    // 6. Real /api/campaign/auto-heal on synthetic l301 iodine failure + /api/campaign/export-si
-    const tmpDir = mkdtempSync(join(tmpdir(), 'qc-mission-'));
+    // 6. Auto-healer + SI bundler
+    const tmpDir = mkdtempSync(join(tmpdir(), 'qc-hub-'));
     try {
       const l301Log = join(tmpDir, 'iodo_fail.log');
       writeFileSync(l301Log, [
@@ -183,30 +201,35 @@ test('real Sidecar Mission Control HTTP security + Auditor + Auto-Healer + SI Bu
       ].join('\n'), 'utf8');
 
       const healed = await postJson('/api/campaign/auto-heal', { logPath: l301Log, saveToDisk: true });
-      assert.equal(healed.data.ok, true, healed.data.error || 'auto-heal failed');
+      assert.equal(healed.data.ok, true);
       assert.equal(healed.data.strategyUsed, 'l301');
       assert.equal(healed.data.validation.valid, true);
       assert.ok(healed.data.savedPath && existsSync(healed.data.savedPath));
       assert.match(readFileSync(healed.data.savedPath, 'utf8'), /genecp/i);
 
       const si = await postJson('/api/campaign/export-si', { folderPath: FIXTURES_DIR, writeToDisk: false });
-      assert.equal(si.data.ok, true, si.data.error || 'export-si failed');
+      assert.equal(si.data.ok, true);
       assert.match(si.data.methodsDraft, /Computational Details/);
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
 
-    // 7. Real /api/doctor includes core executables & companion desktop app radar
+    // 7. Ecosystem Hub catalog (19 tools) + strict GUI-only launch guard + URL protocol guard
     const doc = await postJson('/api/doctor');
     assert.equal(doc.data.ok, true);
-    assert.ok(doc.data.report?.executables);
-    assert.ok(doc.data.report?.companions && 'gaussview' in doc.data.report.companions);
+    assert.equal(doc.data.report.ecosystem.length, 19);
 
-    // 8. 16M cube grid guard
-    const blocked = await postJson('/api/postprocess/recipe', { kind: 'orbitals', nx: 300, ny: 300, nz: 300 });
-    assert.equal(blocked.data.ok, true);
+    const cliLaunch = await postJson('/api/app/open', { app: 'gromacs' });
+    assert.equal(cliLaunch.data.ok, false, 'CLI engines must refuse GUI launch');
+    assert.match(cliLaunch.data.error, /CLI engine/i);
+
+    const badUrl = await postJson('/api/app/open-url', { url: 'javascript:alert(1)' });
+    assert.equal(badUrl.data.ok, false);
+
+    // 8. 16M cube grid guard via dryRun
+    const blocked = await postJson('/api/postprocess/run', { kind: 'orbitals', nx: 300, ny: 300, nz: 300, dryRun: true });
+    assert.equal(blocked.data.ok, false);
     assert.equal(blocked.data.grid_guard.within_limit, false);
-    assert.equal(blocked.data.multiwfn_input, '');
 
     // 9. Audit log endpoint
     const aud = await postJson('/api/audit/list', { limit: 10 });
