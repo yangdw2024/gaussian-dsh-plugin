@@ -1,4 +1,6 @@
 {
-  "name": "Gaussian 量化计算助手",
-  "description": "Gaussian 16 量化计算 DSH 插件：支持输入生成、SMILES 转 3D（RDKit）、输出解析、分级审批作业提交、BSE 基组检索及 Multiwfn/VMD 后处理。"
+  "meta": {
+    "title": "Gaussian 量化计算助手",
+    "description": "跨平台 Gaussian 16 量化计算插件（DSH & Antigravity 2.0）：支持 SMILES 转 3D（RDKit）、输入生成、分级人工审批提交、输出解析、BSE 基组检索及 Multiwfn/VMD 后处理。需用户自备 Python 3.10+ 后端依赖与合法安装的 Gaussian 16 / Multiwfn 3.8 / VMD。"
+  }
 }

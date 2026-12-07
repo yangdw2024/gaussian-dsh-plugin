@@ -13,6 +13,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -73,6 +74,9 @@ app.add_middleware(
 )
 
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "0:0:0:0:0:0:0:1"}
+
+
 def _active_managed_token() -> Optional[str]:
     return (
         os.environ.get("GAUSSIAN_MANAGED_TOKEN")
@@ -88,14 +92,49 @@ def _bearer_matches(authorization: Optional[str], expected_token: str) -> bool:
     return hmac.compare_digest(authorization, expected)
 
 
+def _header_host_is_loopback(value: str, *, allow_scheme: bool) -> bool:
+    raw = value.strip()
+    if not raw:
+        return False
+    if allow_scheme:
+        parsed = urlparse(raw)
+        if parsed.scheme not in {"http", "https"}:
+            return False
+        host = (parsed.hostname or "").lower()
+    else:
+        parsed = urlparse(f"http://{raw}")
+        host = (parsed.hostname or "").lower()
+    return host in _LOOPBACK_HOSTS
+
+
+def _is_trusted_loopback_request(request: Request) -> bool:
+    """In unauthenticated external mode, restrict non-health /v1/* routes to loopback + local Host/Origin."""
+    client_host = ((request.client.host if request.client else "") or "").lower()
+    if client_host not in _LOOPBACK_HOSTS:
+        return False
+    host_header = request.headers.get("host")
+    if host_header is not None and not _header_host_is_loopback(host_header, allow_scheme=False):
+        return False
+    origin_header = request.headers.get("origin")
+    if origin_header is not None and not _header_host_is_loopback(origin_header, allow_scheme=True):
+        return False
+    return True
+
+
 @app.middleware("http")
 async def _enforce_managed_bearer_token(request: Request, call_next):
-    """In managed mode (GAUSSIAN_MANAGED_TOKEN set), require Bearer auth on all /v1/* routes except /v1/health."""
+    """Require Bearer auth when GAUSSIAN_MANAGED_TOKEN is set; otherwise fail closed outside loopback/local Origin."""
     path = request.url.path
     if path.startswith("/v1/") and path != "/v1/health":
         token = _active_managed_token()
-        if token and not _bearer_matches(request.headers.get("authorization"), token):
-            return JSONResponse(status_code=403, content={"detail": "无效的 managed token"})
+        if token:
+            if not _bearer_matches(request.headers.get("authorization"), token):
+                return JSONResponse(status_code=403, content={"detail": "无效的 managed token"})
+        elif not _is_trusted_loopback_request(request):
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "外部模式未配置 GAUSSIAN_MANAGED_TOKEN，非回环或跨源请求已被拒绝。"},
+            )
     return await call_next(request)
 
 
@@ -264,9 +303,6 @@ def status():
 
 
 # ============ Managed 模式关闭 ============
-
-_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "0:0:0:0:0:0:0:1"}
-
 
 def _require_admin(
     request: Request,

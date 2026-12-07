@@ -140,7 +140,7 @@ class TestSecurityPhase4(unittest.TestCase):
         key_file = approvals / ".human_signing_key"
         key_file.write_text("top-secret-hmac-key", encoding="utf-8")
 
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
 
         res_key = client.post("/v1/gaussian-outputs/parse", json={"file_path": str(key_file)})
         self.assertEqual(res_key.status_code, 403)

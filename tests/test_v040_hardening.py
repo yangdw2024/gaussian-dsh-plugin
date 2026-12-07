@@ -71,7 +71,7 @@ class TestV040Hardening(unittest.TestCase):
         outside_fchk = self.outside_dir / "secret.fchk"
         outside_fchk.write_text("Title\nSP   RHF\n", encoding="utf-8")
 
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as client:
             r_parse = client.post("/v1/gaussian-outputs/parse", json={"file_path": str(outside_log)})
             self.assertEqual(r_parse.status_code, 403)
 
@@ -80,6 +80,22 @@ class TestV040Hardening(unittest.TestCase):
 
             r_pp = client.post("/v1/postprocess/tasks", json={"kind": "mo_levels", "fchk_path": str(outside_fchk)})
             self.assertEqual(r_pp.status_code, 403)
+
+    def test_unauthenticated_external_mode_blocks_non_loopback_and_cross_origin(self) -> None:
+        with TestClient(app, base_url="http://127.0.0.1:8765", client=("10.0.0.5", 50000)) as remote_client:
+            self.assertEqual(remote_client.get("/v1/health").status_code, 200)
+            self.assertEqual(remote_client.get("/v1/status").status_code, 403)
+            self.assertEqual(remote_client.get("/v1/audit/export").status_code, 403)
+            self.assertEqual(
+                remote_client.post("/v1/jobs", json={"job_name": "h2", "gjf_content": "#p HF/STO-3G sp\n\nt\n\n0 1\nH 0 0 0\n\n", "dry_run": True}).status_code,
+                403,
+            )
+
+        with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as local_client:
+            self.assertEqual(local_client.get("/v1/status").status_code, 200)
+            self.assertEqual(local_client.get("/v1/status", headers={"Host": "evil.example:8765"}).status_code, 403)
+            self.assertEqual(local_client.get("/v1/status", headers={"Origin": "https://evil.example"}).status_code, 403)
+            self.assertEqual(local_client.get("/v1/status", headers={"Origin": "file://"}).status_code, 403)
 
     def test_managed_token_protects_all_v1_endpoints_except_health(self) -> None:
         os.environ["GAUSSIAN_MANAGED_TOKEN"] = "tok-v040-secret"

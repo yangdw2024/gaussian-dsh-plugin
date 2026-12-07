@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 // ============ 后端 HTTP 客户端 ============
 
 const SERVICE_NAME = "gaussian-dsh-backend";
-const SERVICE_VERSION = "0.4.1";
+const SERVICE_VERSION = "0.8.2";
 
 function resolvePackageRoot() {
   try {
@@ -724,17 +724,21 @@ function buildTools(client, opts = {}) {
           preflight: pre,
         };
       }
+      if (!exec?.agent || !exec.agent.session) {
+        return {
+          ok: false,
+          rejected_layer: "human_authorization",
+          error: "DSH tool execution context missing exec.agent; pass dry_run=true, mock_mode=true, or approve out-of-band via `gp approve`.",
+          preflight: pre,
+        };
+      }
 
       const decision = await approvalSvc.request({
+        agent: exec.agent,
         toolName: "submit_gaussian_job",
-        reason: `Execute real Gaussian 16 job '${args.job_name || "gaussian_job"}' (${args.mem || "default mem"}, nproc=${args.nproc ?? "default"})`,
-        args: {
-          job_name: args.job_name || "gaussian_job",
-          mem: args.mem ?? null,
-          nproc: args.nproc ?? null,
-          preflight_id: pre.preflight_id,
-          sha256: pre.input_file?.sha256 ?? null,
-        },
+        ...(exec.callId !== undefined ? { callId: exec.callId } : {}),
+        reason: `Execute real Gaussian 16 job '${args.job_name || "gaussian_job"}' (${args.mem || "default mem"}, nproc=${args.nproc ?? "default"}, preflight=${pre.preflight_id}, sha256=${pre.input_file?.sha256 ?? "n/a"})`,
+        ...(exec.signal ? { signal: exec.signal } : {}),
       });
       if (!isApprovalGranted(decision)) {
         return {

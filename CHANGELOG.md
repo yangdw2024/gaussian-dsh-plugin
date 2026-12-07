@@ -2,6 +2,17 @@
 
 All notable changes to `gaussian-dsh-plugin` are documented in this file.
 
+## [0.8.2] - 2026-12-07
+
+### Fixed
+- **DSH `0.2.3-alpha.4` Host Approval Loop (`src/index.js`)**: Pass `agent: exec.agent`, `callId: exec.callId`, and `signal: exec.signal` to `approvalSvc.request(...)` (fixing `TypeError: Cannot read properties of undefined (reading 'session')`), and fail closed when `exec.agent` is absent.
+- **DSH Keyed Slot Registration & Relative Proxy Paths (`src/client.js`, `package.json`)**: Register `plugins.bundle.config` with required `key: "@yangdw2024/gp"` (removing redundant `id`/`order`/`label`), switch renderer `fetch()` calls to relative `api/gaussian/*` paths for reverse-proxy subpath compatibility, and include `@deepseek-ai/dsh-client-ui-renderer` in `dsh.client.inject`.
+- **Tarball Completeness & Metadata Sync (`package.json`, `locale/*.json`, `README.md`)**: Include `scripts/approve_gaussian_job.py`, `mcp_server.py`, `requirements-mcp.txt`, and `THIRD_PARTY_LICENSES.md` in npm `files`; update `locale/{zh,en}.json` to `{"meta": {"title", "description"}}` for DSH `readPluginMeta`; sync `SERVICE_VERSION` to `0.8.2` across JS, Python, and Antigravity Sidecar; replace non-bundled relative README links with canonical GitHub URLs.
+- **External Mode Loopback & Origin Guard (`backend/app.py`)**: Enforce loopback client IP plus local `Host`/`Origin` validation on all non-health `/v1/*` routes when `GAUSSIAN_MANAGED_TOKEN` is unset.
+
+### Added
+- **Automated Release Pipeline (`.github/workflows/release.yml`, `scripts/verify_release_sync.mjs`)**: Added tag-triggered (`v*.*.*`) release validation, npm publish + GitHub Release automation, and CI-enforced multi-place version & tarball contract verification.
+
 ## [0.3.0] - 2026-11-12
 
 ### Added

@@ -32,10 +32,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-mcp.txt
 
-      - name: Build DSH JS bundle
+      - name: Build DSH JS bundle & verify release sync
         run: |
           npm install --no-audit --no-fund esbuild@0.25.12
           node scripts/build.mjs
+          node scripts/verify_release_sync.mjs
 
       - name: Run cross-platform environment doctor smoke check
         env:

@@ -1,15 +1,15 @@
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/yangdw2024/gaussian-dsh-plugin)
-# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.8.1)
+# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.8.2)
 
 AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0 原生 Sidecar 插件 (`agy-quantchem-suite`)**、**DeepSeek Harness (DSH) 原生插件**、**标准 `stdio` MCP Server** 与 **Agensi 独立 Agent Skills**。
 
 > **开源许可声明**：本项目代码与 `@yangdw2024/gp` npm 发布包自 `v0.4.0` 起为**纯 [MIT License](./LICENSE) 分发包**（不再捆绑 `runtimes/` 预编译二进制或 `GPL-2.0-only` 的 Open Babel 可执行文件）。所调用的 Gaussian 16、Multiwfn 3.8、VMD 及可选的 Open Babel 均为第三方外部软件，需由用户在本地自行合法安装并通过 `PATH` 或环境变量配置路径（详情见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)）。
 
-![QuantChem Suite Antigravity 2.0 Mission Control Demo](docs/media/demo.gif)
+![QuantChem Suite Antigravity 2.0 Mission Control Demo](https://raw.githubusercontent.com/yangdw2024/gaussian-dsh-plugin/main/docs/media/demo.gif)
 
 ---
 
-## 核心特性 / Highlights (`v0.8.1`)
+## 核心特性 / Highlights (`v0.8.2`)
 
 0. **Antigravity 2.0 科研总控台（`agy-quantchem-suite` · 流水线矩阵 + 审稿审计 + 失败自愈 + SI 打包 + 专业软件唤起 + 17 MCP 工具）**
    - 详见 [`antigravity-plugin/README.md`](./antigravity-plugin/README.md)，一键安装：Windows 运行 `.\antigravity-plugin\install.ps1`，macOS/Linux 运行 `bash ./antigravity-plugin/install.sh`（自动优先匹配 `mcp 1.x` Python 确保 17/17 工具完整注册）。
@@ -17,20 +17,20 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
    - **Fail-Closed 安全边界**：缺失 `ANTIGRAVITY_SIDECAR_UI_TOKEN` 拒绝启动、全 `/api/*` 强制 `POST`-only（`GET` 返回 `405`）、默认 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`。
 
 1. **DSH 原生桌面插件（`19` DSH Tools + `1` Prompt）**
-   - 包名正式回归 `@yangdw2024/gp`（纯 MIT 轻量包分发，并保留本地 PyInstaller 构建脚本与 `MAX_PATH < 260` 扁平目录校验）。
-   - **安全与权限收口**：强制路径沙盒、完整 Bearer 鉴权及 DSH 审批闭环。
+   - 包名正式回归 `@yangdw2024/gp`（纯 MIT 轻量包分发，并随包附带 `scripts/approve_gaussian_job.py`、`mcp_server.py`、`requirements.txt` 与 `requirements-mcp.txt`）。
+   - **安全与权限收口**：强制路径沙盒、完整 Bearer 鉴权（`external` 模式未配 token 时强制本机回环 + 同源 `Host`/`Origin` 校验）及标准 DSH `exec.agent` / `exec.callId` 人工审批闭环。
 2. **标准 Python MCP Server（`17` Core Tools + 可选 `2` Sobko Tools）**
-   - 入口文件：`mcp_server.py`（亦支持跨工作目录直接执行 `backend/mcp_server.py`），兼容 `mcp 2.x`。
-   - 支持 **OpenAI Codex CLI**、**Claude Desktop / Claude Code**、**Cursor IDE** 等标准 MCP `stdio` 客户端，内置脱敏配置模板 [`examples/mcp_configs/`](./examples/mcp_configs/README.md)。
+   - 入口：`gp mcp`（调用随包分发的 `backend.mcp_server`）或仓库根目录 `mcp_server.py`，兼容 `mcp 1.x / 2.x`。
+   - 支持 **OpenAI Codex CLI**、**Claude Desktop / Claude Code**、**Cursor IDE** 等标准 MCP `stdio` 客户端，内置脱敏配置模板 [`examples/mcp_configs/`](https://github.com/yangdw2024/gaussian-dsh-plugin/tree/main/examples/mcp_configs)。
 3. **三层执行安全门禁与路径沙盒**
    - **Layer 1 文件完整性 (`file_integrity`)**：基于 SHA-256 绑定 `.gjf` 内容与 `mem`/`nproc`/`job_name` 资源签名。
-   - **Layer 2 人工线下授权 (`human_authorization`)**：通过独立人工 CLI（`scripts/approve_gaussian_job.py`）签发一次性 HMAC-SHA256 授权令牌与回执；MCP 与 HTTP 管理员接口严格禁止 Agent 自行签发。
+   - **Layer 2 人工线下授权 (`human_authorization`)**：通过独立人工 CLI（`gp approve` / `scripts/approve_gaussian_job.py`）签发一次性 HMAC-SHA256 授权令牌与回执；MCP 与 HTTP 管理员接口严格禁止 Agent 自行签发。
    - **Layer 3 宿主执行开关 (`host_execution_gate`)**：默认 `GAUSSIAN_ALLOW_REAL_EXECUTION=false`，未显式授权时绝不拉起真实 `g16.exe`。
    - **跨进程调度锁与路径隔离**：DSH 后端与独立 MCP Server 共享同一 OS 文件锁（`<data_dir>`）阻止并发抢占 GPU/CPU 配额；拦截 Windows NTFS ADS（`:`）、UNC SMB 路径（`\\\\`）、保留 DOS 设备名（`CON`/`NUL`/`COM1`...）、符号链接/Junction 与 Link0 CR/LF 注入。
 4. **独立 Agent Skills（无需 MCP 亦可开箱运行）**
-   - [`skills/gaussian-job-setup`](./skills/gaussian-job-setup/SKILL.md)：`.xyz -> .gjf` 生成、语法与电子自旋奇偶校验、路线关键词参考。
-   - [`skills/gaussian-output-analysis`](./skills/gaussian-output-analysis/SKILL.md)：`.log/.out` 能量/能隙/热力学/虚频与 `--Link1--` 多步未完解析，及 Link 错误（`l9999`, `l502`, `l301`, `l103`, `l913`）诊断。
-   - [`skills/gaussian-postprocessing`](./skills/gaussian-postprocessing/SKILL.md)：`formchk -> Multiwfn 3.8 -> .cub -> VMD Tachyon -> .png` 轨道 / ESP / RDG 脚本生成与 `16,000,000` 格点上限防护。
+   - [`skills/gaussian-job-setup`](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/skills/gaussian-job-setup/SKILL.md)：`.xyz -> .gjf` 生成、语法与电子自旋奇偶校验、路线关键词参考。
+   - [`skills/gaussian-output-analysis`](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/skills/gaussian-output-analysis/SKILL.md)：`.log/.out` 能量/能隙/热力学/虚频与 `--Link1--` 多步未完解析，及 Link 错误（`l9999`, `l502`, `l301`, `l103`, `l913`）诊断。
+   - [`skills/gaussian-postprocessing`](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/skills/gaussian-postprocessing/SKILL.md)：`formchk -> Multiwfn 3.8 -> .cub -> VMD Tachyon -> .png` 轨道 / ESP / RDG 脚本生成与 `16,000,000` 格点上限防护。
 
 ---
 
@@ -51,7 +51,7 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
    pip install -r requirements.txt -r requirements-mcp.txt
    ```
    *(RDKit 若在特定平台无 PyPI wheel，推荐使用 `conda install -c conda-forge rdkit` 或官方 Python 3.12+ 发行版)*
-2. 参考 [`examples/mcp_configs/`](./examples/mcp_configs/README.md) 中的 `codex_config.toml`、`claude_desktop_config.json` 或 `cursor_mcp.json` 将 `<PATH_TO_REPO>/mcp_server.py` 注册到客户端。
+2. 参考 [`examples/mcp_configs/`](https://github.com/yangdw2024/gaussian-dsh-plugin/tree/main/examples/mcp_configs) 中的 `codex_config.toml`、`claude_desktop_config.json` 或 `cursor_mcp.json` 将 `gp mcp` 或 `<PATH_TO_REPO>/mcp_server.py` 注册到客户端。
 
 ### 3. 本地开发、测试与构建
 
@@ -86,10 +86,10 @@ python scripts/package_agensi_skills.py
 
 ## 端到端科研算例 / Reproducible Scientific Workflows
 
-详见 [`examples/scientific_workflows/`](./examples/scientific_workflows/README.md)（全部支持离线验证与图表产出）：
-1. **[Case 1 · 基态 Opt+Freq 与消虚频闭环](./examples/scientific_workflows/01_ground_state_opt_freq/README.md)**（含脱敏真实 Gaussian 16 Rev A.03 苯优化日志、小虚频自动诊断修复与轨道能级图）
-2. **[Case 2 · TD-DFT 垂直激发态与电子-空穴后处理](./examples/scientific_workflows/02_tddft_excited_state_hole_electron/README.md)**（光学带隙 vs KS 能隙区分、Multiwfn `18 -> 1` 脚本及 UV-Vis 光谱图）
-3. **[Case 3 · 四点法内重组能 $\lambda_h$ 评估](./examples/scientific_workflows/03_four_point_reorganization_energy/README.md)**（中性/阳离子四态自洽校验与 Marcus 双势阱示意图）
+详见 [`examples/scientific_workflows/`](https://github.com/yangdw2024/gaussian-dsh-plugin/tree/main/examples/scientific_workflows)（全部支持离线验证与图表产出）：
+1. **[Case 1 · 基态 Opt+Freq 与消虚频闭环](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/examples/scientific_workflows/01_ground_state_opt_freq/README.md)**（含脱敏真实 Gaussian 16 Rev A.03 苯优化日志、小虚频自动诊断修复与轨道能级图）
+2. **[Case 2 · TD-DFT 垂直激发态与电子-空穴后处理](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/examples/scientific_workflows/02_tddft_excited_state_hole_electron/README.md)**（光学带隙 vs KS 能隙区分、Multiwfn `18 -> 1` 脚本及 UV-Vis 光谱图）
+3. **[Case 3 · 四点法内重组能 $\lambda_h$ 评估](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/examples/scientific_workflows/03_four_point_reorganization_energy/README.md)**（中性/阳离子四态自洽校验与 Marcus 双势阱示意图）
 
 ---
 
@@ -141,8 +141,8 @@ python scripts/package_agensi_skills.py
 
 ## 更多文档 / Documentation
 
-- [CHANGELOG.md](./CHANGELOG.md) — 版本变更记录
-- [CONTRIBUTING.md](./CONTRIBUTING.md) — 开发环境搭建、构建、测试与 PR 规范
-- [SECURITY.md](./SECURITY.md) — 安全架构、沙盒隔离与漏洞披露指南
-- [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) — 常见安装/运行问题排查手册
+- [CHANGELOG.md](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/CHANGELOG.md) — 版本变更记录
+- [CONTRIBUTING.md](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/CONTRIBUTING.md) — 开发环境搭建、构建、测试与 PR 规范
+- [SECURITY.md](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/SECURITY.md) — 安全架构、沙盒隔离与漏洞披露指南
+- [TROUBLESHOOTING.md](https://github.com/yangdw2024/gaussian-dsh-plugin/blob/main/TROUBLESHOOTING.md) — 常见安装/运行问题排查手册
 - [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) — 第三方依赖与开源许可清单

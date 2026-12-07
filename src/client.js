@@ -94,9 +94,7 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
     ctx.effect(() => ctx.locale.register(namespace, { zh: zh, en: en }));
     ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
       name: "plugins.bundle.config",
-      id: "gaussian",
-      order: 75,
-      label: () => t("title"),
+      key: "@yangdw2024/gp",
       locale: namespace,
       inject: () => ({}),
     }, GaussianStatus)));
@@ -117,7 +115,7 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
       var abort = new AbortController();
       var refresh = async function () {
         try {
-          var response = await fetch("/api/gaussian/status", { signal: abort.signal });
+          var response = await fetch("api/gaussian/status", { signal: abort.signal });
           if (!response.ok) throw new Error("HTTP " + response.status);
           var body = await response.json();
           setStatus(body);
@@ -176,7 +174,7 @@ window.__ModuleLoader__.load({ id: "@yangdw2024/gp", factory: (require) => {
         type: "button",
         onClick: async function () {
           try {
-            var response = await fetch("/api/gaussian/retry", { method: "POST" });
+            var response = await fetch("api/gaussian/retry", { method: "POST" });
             if (response.ok) {
               var body = await response.json();
               setStatus(body);

@@ -395,7 +395,7 @@ class TestHeterogeneousEnvAndAudit(unittest.TestCase):
         self.assertIn("sha256:", raw_dump)
 
         # HTTP read-only audit export (JSON + CSV)
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
         r_json = client.get("/v1/audit/export?format=json&limit=20")
         self.assertEqual(r_json.status_code, 200)
         self.assertTrue(r_json.json()["chain_valid"])

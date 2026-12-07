@@ -1,4 +1,6 @@
 {
-  "name": "Gaussian Computational Chemistry",
-  "description": "DSH plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, approval-gated job submission, BSE basis sets, and Multiwfn/VMD post-processing."
+  "meta": {
+    "title": "Gaussian Computational Chemistry",
+    "description": "Cross-platform DSH & Antigravity 2.0 plugin for Gaussian 16: SMILES-to-3D (RDKit), input generation, approval-gated job submission, output parsing, BSE basis sets, and Multiwfn/VMD post-processing. Requires local Python 3.10+ backend dependencies and user-installed Gaussian 16 / Multiwfn 3.8 / VMD."
+  }
 }

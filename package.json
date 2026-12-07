@@ -1,6 +1,6 @@
 {
   "name": "@yangdw2024/gp",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "type": "module",
   "description": "DSH & Antigravity 2.0 plugin for Gaussian 16: input generation, SMILES-to-3D (RDKit), output parsing, serial job management, BSE basis sets, Multiwfn/VMD post-processing (orbital/ESP/RDG/MPP).",
   "icon": "./icon.svg",
@@ -19,9 +19,13 @@
     "backend/",
     "locale/",
     "antigravity-plugin/",
+    "scripts/approve_gaussian_job.py",
+    "mcp_server.py",
     "icon.svg",
     "cordis.patch.yml",
     "requirements.txt",
+    "requirements-mcp.txt",
+    "THIRD_PARTY_LICENSES.md",
     "package.json",
     "README.md",
     "LICENSE",
@@ -60,6 +64,7 @@
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-locale"
       ],
       "platform": "web"
@@ -81,6 +86,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch",
+    "verify:release": "node scripts/verify_release_sync.mjs",
     "test:sidecar": "node --test antigravity-plugin/test/sidecar.test.mjs"
   },
   "devDependencies": {
