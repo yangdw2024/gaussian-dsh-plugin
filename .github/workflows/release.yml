@@ -72,10 +72,15 @@ jobs:
           (cd dist/release && sha256sum * > SHA256SUMS.txt)
 
       - name: Publish @yangdw2024/gp to npm (when NPM_TOKEN secret is set)
-        if: ${{ inputs.dry_run != true && env.NODE_AUTH_TOKEN != '' }}
+        if: ${{ inputs.dry_run != true }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::notice::NPM_TOKEN secret is not configured; skipping automated npm publish."
+            exit 0
+          fi
+          npm publish --access public
 
       - name: Create or update GitHub Release
         if: ${{ inputs.dry_run != true }}
