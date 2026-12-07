@@ -5,6 +5,8 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
 
 > **开源许可声明**：本项目代码与 `@yangdw2024/gp` npm 发布包自 `v0.4.0` 起为**纯 [MIT License](./LICENSE) 分发包**（不再捆绑 `runtimes/` 预编译二进制或 `GPL-2.0-only` 的 Open Babel 可执行文件）。所调用的 Gaussian 16、Multiwfn 3.8、VMD 及可选的 Open Babel 均为第三方外部软件，需由用户在本地自行合法安装并通过 `PATH` 或环境变量配置路径（详情见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)）。
 
+![QuantChem Suite Antigravity 2.0 Mission Control Demo](docs/media/demo.gif)
+
 ---
 
 ## 核心特性 / Highlights (`v0.8.1`)
