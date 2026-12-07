@@ -1,6 +1,8 @@
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/yangdw2024/gaussian-dsh-plugin)
 # Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.8.2)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24931962.svg)](https://doi.org/10.5281/zenodo.24931962)
+
 AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0 原生 Sidecar 插件 (`agy-quantchem-suite`)**、**DeepSeek Harness (DSH) 原生插件**、**标准 `stdio` MCP Server** 与 **Agensi 独立 Agent Skills**。
 
 > **开源许可声明**：本项目代码与 `@yangdw2024/gp` npm 发布包自 `v0.4.0` 起为**纯 [MIT License](./LICENSE) 分发包**（不再捆绑 `runtimes/` 预编译二进制或 `GPL-2.0-only` 的 Open Babel 可执行文件）。所调用的 Gaussian 16、Multiwfn 3.8、VMD 及可选的 Open Babel 均为第三方外部软件，需由用户在本地自行合法安装并通过 `PATH` 或环境变量配置路径（详情见 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)）。
