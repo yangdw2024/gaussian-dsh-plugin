@@ -80,7 +80,8 @@ switch (subcmd) {
     runPythonScript(path.join("scripts", "approve_gaussian_job.py"), rest);
     break;
   case "mcp":
-    runPythonScript("mcp_server.py", rest);
+    // backend/ ships in the npm tarball; the repo-root mcp_server.py shim does not.
+    runPythonModule("backend.mcp_server", rest);
     break;
   default:
     console.log(

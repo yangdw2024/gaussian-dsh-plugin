@@ -240,3 +240,23 @@ test('real Sidecar Mission Control HTTP security + Ecosystem Hub + Auditor + Aut
     started.service.shutdown();
   }
 });
+
+test('marketplace bundle launches the MCP server from the matching npm release', () => {
+  const pluginDir = join(REPO_ROOT, 'antigravity-plugin', 'agy-quantchem-suite');
+  const plugin = JSON.parse(readFileSync(join(pluginDir, 'plugin.json'), 'utf8'));
+  const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
+  const mcp = JSON.parse(readFileSync(join(pluginDir, 'mcp_config.json'), 'utf8'));
+  const server = mcp.mcpServers['agy-quantchem-suite'];
+
+  assert.equal(plugin.version, pkg.version);
+  assert.equal(SUITE_VERSION, pkg.version);
+  assert.equal(server.command, 'npx');
+  assert.deepEqual(server.args, ['-y', `${pkg.name}@${pkg.version}`, 'mcp']);
+  assert.equal(server.env.GAUSSIAN_ALLOW_REAL_EXECUTION, 'false');
+
+  // `gp mcp` must start a module that is inside the published tarball ("files" ships backend/, not the root shim).
+  const gp = readFileSync(join(REPO_ROOT, 'bin', 'gp.mjs'), 'utf8');
+  assert.match(gp, /runPythonModule\("backend\.mcp_server", rest\)/);
+  assert.ok(pkg.files.includes('backend/'));
+  assert.ok(existsSync(join(REPO_ROOT, 'backend', 'mcp_server.py')));
+});
