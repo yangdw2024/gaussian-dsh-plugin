@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it as below."
+type: software
+title: "gaussian-dsh-plugin: Safety-Gated Gaussian 16 and Multiwfn MCP Server and Plugin"
+version: "0.3.0"
+date-released: "2026-12-07"
+license: "MIT"
+repository-code: "https://github.com/yangdw2024/gaussian-dsh-plugin"
+url: "https://github.com/yangdw2024/gaussian-dsh-plugin"
+authors:
+  - family-names: "Yang"
+    given-names: "dw"
+    orcid: "https://orcid.org/0009-0006-6247-4924"
+abstract: "Three-layer safety-gated MCP server and DeepSeek Harness plugin for Gaussian 16 input generation, log diagnostics, and Multiwfn post-processing."
+keywords:
+  - "gaussian16"
+  - "multiwfn"
+  - "mcp"
+  - "computational-chemistry"
+  - "ai-agent"
