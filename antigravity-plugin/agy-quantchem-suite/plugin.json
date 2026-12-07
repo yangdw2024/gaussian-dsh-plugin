@@ -5,10 +5,9 @@
   "description": "Antigravity 2.0 computational chemistry Mission Control & Open-Source Software Hub: molecule-by-stage pipeline matrix, peer-reviewer consistency auditor, self-healing .gjf generator, journal SI packager, 19-tool open-source/pro software aggregator with live PATH sync & persistent custom overrides, and 17 Gaussian MCP tools.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "帮我用 QuantChem Suite 体检当前环境的 Gaussian 16、Multiwfn、VMD、RDKit 和 Open Babel 就绪状态。",
-    "把 SMILES `c1ccc2cc3ccccc3cc2c1` 转成 3D 构象，生成 B3LYP-D3BJ/def2-SVP 的 Opt+Freq Gaussian 输入文件并校验内存预算。",
-    "帮我解析这个 Gaussian .log 文件的 SCF 能量、HOMO/LUMO 能隙、虚频与热力学数据，如果遇到 l502 或 l9999 报错请直接给出修复路线卡。",
-    "基于我的 .fchk 文件生成 Multiwfn 3.8 + VMD 的 ESP 静电势表面与 HOMO/LUMO 轨道后处理配方，并校验 1600 万格点安全上限。"
+    "帮我用 QuantChem Suite 扫描计算目录，执行审稿人级一致性审计并生成多分子对比总表。",
+    "帮我解析这个 Gaussian .log 文件的 SCF 能量、HOMO/LUMO 能隙与虚频，若遇到 l301/l502/l9999 请自动生成自愈修复 .gjf。",
+    "一键打包当前目录的期刊 SI 支撑材料（坐标附录、汇总表、Methods 草稿）或批量执行 formchk / Multiwfn。"
   ],
   "author": "yangdw2024",
   "homepage": "https://github.com/yangdw2024/gaussian-dsh-plugin#readme",
