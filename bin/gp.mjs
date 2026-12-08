@@ -73,7 +73,43 @@ function runPythonScript(relPath, args) {
   process.exit(res.status ?? 1);
 }
 
-const [, , subcmd = "help", ...rest] = process.argv;
+const rawArgs = process.argv.slice(2);
+const pkgJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+const knownCmds = new Set([
+  "doctor",
+  "audit-export",
+  "scan",
+  "parse",
+  "audit",
+  "heal",
+  "si",
+  "repl",
+  "approve",
+  "mcp",
+  "help",
+]);
+
+let subcmd = null;
+const rest = [];
+for (const arg of rawArgs) {
+  if (subcmd === null && !arg.startsWith("-") && knownCmds.has(arg)) {
+    subcmd = arg;
+  } else {
+    rest.push(arg);
+  }
+}
+
+if (subcmd === null) {
+  if (rawArgs.includes("--version") || rawArgs.includes("-v")) {
+    console.log(`${pkgJson.name} ${pkgJson.version}`);
+    process.exit(0);
+  }
+  if (rawArgs.includes("--help") || rawArgs.includes("-h") || rawArgs.length === 0) {
+    subcmd = "help";
+  } else {
+    subcmd = rawArgs[0];
+  }
+}
 
 switch (subcmd) {
   case "doctor":

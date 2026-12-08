@@ -186,7 +186,7 @@ class TestPureCliCommands(unittest.TestCase):
 
         # REPL via subprocess stdin
         repl_proc = subprocess.run(
-            [*cmd, "repl", "--json"],
+            [*cmd, "--json", "repl"],
             input=f"bind {self.campaign}\ncontext\naudit\nexit\n",
             cwd=str(self._tmp),
             capture_output=True,
@@ -201,7 +201,16 @@ class TestPureCliCommands(unittest.TestCase):
         self.assertEqual(lines[0]["data"]["bound_folder"], str(self.campaign.resolve()))
         self.assertEqual(lines[1]["data"]["real_execution_allowed"], "false")
         self.assertEqual(lines[2]["data"]["summary"]["total"], 2)
-        self.assertEqual(SERVICE_VERSION, "0.9.0")
+
+        # --version and --json before subcommand
+        ver_proc = subprocess.run([*cmd, "--version"], cwd=str(self._tmp), capture_output=True, text=True, encoding="utf-8", env=env, timeout=30)
+        self.assertEqual(ver_proc.returncode, 0, ver_proc.stderr)
+        self.assertIn(SERVICE_VERSION, ver_proc.stdout)
+
+        pre_proc = subprocess.run([*cmd, "--json", "scan", str(self.campaign)], cwd=str(self._tmp), capture_output=True, text=True, encoding="utf-8", env=env, timeout=30)
+        self.assertEqual(pre_proc.returncode, 0, pre_proc.stderr)
+        self.assertTrue(json.loads(pre_proc.stdout)["ok"])
+        self.assertEqual(SERVICE_VERSION, "0.9.1")
 
 
 if __name__ == "__main__":

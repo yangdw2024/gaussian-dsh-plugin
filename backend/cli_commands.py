@@ -319,10 +319,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in raw_argv
 
-    if raw_argv and raw_argv[0] == "repl":
-        return run_repl(json_mode=as_json)
-
-    if not [a for a in raw_argv if a != "--json"]:
+    non_flag = [a for a in raw_argv if a != "--json"]
+    if not non_flag or non_flag[0] == "repl":
         return run_repl(json_mode=as_json)
 
     if "-h" in raw_argv or "--help" in raw_argv or "--version" in raw_argv:

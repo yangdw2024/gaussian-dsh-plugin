@@ -2,6 +2,11 @@
 
 All notable changes to `gaussian-dsh-plugin` are documented in this file.
 
+## [0.9.1] - 2026-12-08
+
+### Fixed
+- **CLI Wrapper Flag & Subcommand Ordering (`bin/gp.mjs`, `backend/cli_commands.py`)**: Support `--version`/`-v`, `--help`/`-h`, and `--json` preceding subcommands (`gp-cli --json scan ...`, `gp-cli --json repl`).
+
 ## [0.9.0] - 2026-12-08
 
 ### Added
