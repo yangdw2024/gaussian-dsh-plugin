@@ -64,6 +64,8 @@ if (releaseTag) {
 
 // 2. DSH 0.2.3-alpha.4 contracts
 assert.equal(pkg.bin?.gp, "bin/gp.mjs", "bin.gp must not start with ./");
+assert.equal(pkg.bin?.["gp-cli"], "bin/gp.mjs", "bin.gp-cli must not start with ./");
+assert.equal(pkg.bin?.quantchem, "bin/gp.mjs", "bin.quantchem must not start with ./");
 assert.ok(
   pkg.dsh?.client?.inject?.includes("@deepseek-ai/dsh-client-ui-renderer"),
   "dsh.client.inject must include @deepseek-ai/dsh-client-ui-renderer",
@@ -97,6 +99,7 @@ for (const requiredFile of [
   "lib/index.js",
   "lib/client.js",
   "backend/app.py",
+  "backend/cli_commands.py",
   "backend/mcp_server.py",
   "scripts/approve_gaussian_job.py",
   "mcp_server.py",

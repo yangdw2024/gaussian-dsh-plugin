@@ -26,7 +26,14 @@ from backend.postprocess.models import PostprocessRequest
 
 
 def _extract_mcp_result(res):
-    content, structured = res
+    if isinstance(res, tuple):
+        content, structured = res
+    else:
+        if getattr(res, "isError", False):
+            err_parts = [getattr(c, "text", str(c)) for c in (getattr(res, "content", None) or [])]
+            raise RuntimeError(" ".join(err_parts) or "MCP tool returned isError=True")
+        structured = getattr(res, "structuredContent", None)
+        content = getattr(res, "content", None)
     if isinstance(structured, dict) and "result" in structured:
         return structured["result"]
     if structured is not None:
@@ -429,7 +436,8 @@ class TestOptionalSobkoGracefulDegradation(unittest.TestCase):
                     sys.executable,
                     "-c",
                     "import asyncio, json; from backend.mcp_server import mcp; "
-                    "c, s = asyncio.run(mcp.call_tool('sobko_search', {'query': 'B3LYP'})); "
+                    "res = asyncio.run(mcp.call_tool('sobko_search', {'query': 'B3LYP'})); "
+                    "s = res[1] if isinstance(res, tuple) else (getattr(res, 'structuredContent', None) or json.loads(res.content[0].text)); "
                     "print(json.dumps(s.get('result', s)))",
                 ],
                 cwd=str(PROJECT_ROOT),

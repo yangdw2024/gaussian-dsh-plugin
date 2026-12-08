@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 // ============ 后端 HTTP 客户端 ============
 
 const SERVICE_NAME = "gaussian-dsh-backend";
-const SERVICE_VERSION = "0.8.2";
+const SERVICE_VERSION = "0.9.0";
 
 function resolvePackageRoot() {
   try {

@@ -46,3 +46,18 @@ This skill orchestrates the full computational chemistry lifecycle via the bundl
   - **RDG / NCI Weak Interactions** (`sign(λ2)ρ` scatter + VMD isosurface `0.5`)
   - **MPP / SDP Planarity** (molecular planarity & atomic deviation)
 - For heavy cluster jobs, hand off the generated `.gjf` to `agy-hpc-copilot` for safe Slurm/SGE/PBS submission.
+
+### 5. Zero-Schema-Tax Pure CLI (`gp-cli` / `quantchem`)
+When running in terminal agents without loading the 17 MCP tool schemas, invoke `gp-cli` (or `quantchem`; in Windows PowerShell avoid bare `gp`, which is a built-in alias for `Get-ItemProperty`):
+
+```bash
+gp-cli doctor --json
+gp-cli scan ./calc_folder --dry-run --json
+gp-cli scan ./calc_folder --json
+gp-cli parse ./calc_folder/mol.log --json
+gp-cli audit ./calc_folder --json
+gp-cli heal ./calc_folder/failed.log --json          # dry-run preview by default
+gp-cli heal ./calc_folder/failed.log --write --json  # explicitly writes *_healed.gjf
+gp-cli si ./calc_folder --json                       # preview SI bundle; pass --write to save
+gp-cli repl                                          # stateful project REPL (bind/scan/audit/heal/si)
+```

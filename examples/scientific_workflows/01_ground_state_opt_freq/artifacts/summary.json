@@ -18,7 +18,7 @@
     "total_free_energy_hartree": -76.405033
   },
   "visualizations": {
-    "svg": "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\01_ground_state_opt_freq\\artifacts\\mo_levels.svg",
-    "png": "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\01_ground_state_opt_freq\\artifacts\\mo_levels.png"
+    "svg": "artifacts/mo_levels.svg",
+    "png": "artifacts/mo_levels.png"
   }
 }

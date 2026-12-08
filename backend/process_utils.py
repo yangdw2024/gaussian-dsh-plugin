@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+from .encoding_utils import decode_bytes_smart
+
 
 def is_frozen() -> bool:
     """判断是否在 PyInstaller 冻结模式下运行。"""
@@ -170,11 +172,11 @@ def pid_alive(pid: int) -> bool:
                 ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
-                text=True,
                 timeout=5,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
-            return bool(re.search(rf"\b{pid}\b", result.stdout or ""))
+            out_txt, _ = decode_bytes_smart(result.stdout or b"")
+            return bool(re.search(rf"\b{pid}\b", out_txt))
         except Exception:
             return False
     try:

@@ -2,7 +2,7 @@
   "mcpServers": {
     "agy-quantchem-suite": {
       "command": "npx",
-      "args": ["-y", "@yangdw2024/gp@0.8.2", "mcp"],
+      "args": ["-y", "@yangdw2024/gp@0.9.0", "mcp"],
       "env": {
         "PYTHONIOENCODING": "utf-8",
         "GAUSSIAN_ALLOW_REAL_EXECUTION": "false"

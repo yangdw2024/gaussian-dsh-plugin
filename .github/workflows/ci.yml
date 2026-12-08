@@ -38,12 +38,14 @@ jobs:
           node scripts/build.mjs
           node scripts/verify_release_sync.mjs
 
-      - name: Run cross-platform environment doctor smoke check
+      - name: Run cross-platform environment doctor & pure CLI smoke check
         env:
           GAUSSIAN_ALLOW_REAL_EXECUTION: "false"
         run: |
           python -m backend.doctor --json
           node bin/gp.mjs doctor --json
+          node bin/gp.mjs scan examples/scientific_workflows/01_ground_state_opt_freq/logs --dry-run --json
+          node bin/gp.mjs audit examples/scientific_workflows/01_ground_state_opt_freq/logs --json
 
       - name: Run Python test suite (safe mock/unit tests only)
         env:

@@ -15,7 +15,7 @@
   "lambda_h_mev": 297.2,
   "lambda_h_kcal_mol": 6.8536,
   "visualizations": {
-    "svg": "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\03_four_point_reorganization_energy\\artifacts\\marcus_4point_pes.svg",
-    "png": "E:\\DSH\\remediation\\gaussian-dsh-plugin\\examples\\scientific_workflows\\03_four_point_reorganization_energy\\artifacts\\marcus_4point_pes.png"
+    "svg": "artifacts/marcus_4point_pes.svg",
+    "png": "artifacts/marcus_4point_pes.png"
   }
 }

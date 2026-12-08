@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,8 @@ from _plot_utils import render_mo_diagram_png, save_svg_and_png  # noqa: E402
 
 
 def main() -> int:
-    artifacts_dir = CASE_DIR / "artifacts"
+    out_override = os.environ.get("GAUSSIAN_WORKFLOW_OUTPUT_DIR")
+    artifacts_dir = (Path(out_override) / CASE_DIR.name / "artifacts") if out_override else (CASE_DIR / "artifacts")
     artifacts_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Validate sanitized real Benzene GJF & parse sanitized real G16 log
@@ -86,6 +88,7 @@ def main() -> int:
         artifacts_dir / "mo_levels.png",
         lambda p: render_mo_diagram_png(p, occ_labels, virt_labels, gap_ev, "Benzene B3LYP/6-31G(d,p) Frontier MO Levels"),
     )
+    rel_viz = {k: f"artifacts/{Path(v).name}" for k, v in viz_paths.items()}
 
     summary = {
         "case": "01_ground_state_opt_freq",
@@ -104,7 +107,7 @@ def main() -> int:
             "zero_point_energy_hartree": conv_res["zero_point_energy"],
             "total_free_energy_hartree": conv_res["total_free_energy"],
         },
-        "visualizations": viz_paths,
+        "visualizations": rel_viz,
     }
     (artifacts_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))

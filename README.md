@@ -1,5 +1,5 @@
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/yangdw2024/gaussian-dsh-plugin)
-# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.8.2)
+# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.9.0)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24931962.svg)](https://doi.org/10.5281/zenodo.24931962)
 
@@ -11,7 +11,9 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
 
 ---
 
-## 核心特性 / Highlights (`v0.8.2`)
+## 核心特性 / Highlights (`v0.9.0`)
+
+- **纯 CLI 零税率表面（`gp-cli` / `quantchem` / `gp`）**：无需加载 17 个 MCP Tool Schema，终端 Agent 可直接调用 `gp-cli scan|parse|audit|heal|si --json`（支持 `--dry-run` 预览与轻量课题 `repl`）；PowerShell 下推荐使用 `gp-cli` 或 `quantchem`（避开 PowerShell 内置 `gp` -> `Get-ItemProperty` 别名）。
 
 0. **Antigravity 2.0 科研总控台（`agy-quantchem-suite` · 流水线矩阵 + 审稿审计 + 失败自愈 + SI 打包 + 专业软件唤起 + 17 MCP 工具）**
    - 详见 [`antigravity-plugin/README.md`](./antigravity-plugin/README.md)，一键安装：Windows 运行 `.\antigravity-plugin\install.ps1`，macOS/Linux 运行 `bash ./antigravity-plugin/install.sh`（自动优先匹配 `mcp 1.x` Python 确保 17/17 工具完整注册）。

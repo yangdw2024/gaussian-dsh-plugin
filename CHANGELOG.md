@@ -2,6 +2,13 @@
 
 All notable changes to `gaussian-dsh-plugin` are documented in this file.
 
+## [0.9.0] - 2026-12-08
+
+### Added
+- **Pure Agent-First CLI & Stateful Project REPL (`backend/cli_commands.py`, `bin/gp.mjs`)**: Added zero-schema-tax subcommands `scan`, `parse`, `audit`, `heal`, `si`, and `repl` emitting unified `{"ok": true, "data": ...}` / `{"ok": false, "error": {"code", "message", "hint"}}` JSON envelopes on stdout (`--json`), with `--dry-run` preview defaults (`--write` required for disk mutations), Windows path-hazard & `approvals/` security blocks, and preserved `GAUSSIAN_ALLOW_REAL_EXECUTION=false` 3-layer execution gate.
+- **PowerShell Alias Conflict Mitigation (`package.json`)**: Exposed `gp-cli` and `quantchem` alongside `gp` so Windows PowerShell users bypass the built-in `gp` -> `Get-ItemProperty` alias.
+- **Heterogeneous Environment Test Fixes (`tests/`, `backend/process_utils.py`, `examples/scientific_workflows/`)**: Unified `mcp 1.x / 2.x` tool result/exception unpacking, decoded Windows GBK `tasklist` output safely under `PYTHONUTF8=1`, and converted scientific workflow `summary.json` visualization paths to portable relative paths.
+
 ## [0.8.2] - 2026-12-07
 
 ### Fixed

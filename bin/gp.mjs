@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 /**
- * Unified CLI wrapper (`gp`) for @yangdw2024/gp:
- *   gp doctor [--json] [--strict] [--check-path <p>]
- *   gp audit-export [--format json|jsonl|csv] [--limit N] [--no-verify]
- *   gp approve <gjf_path> --preflight-id <id> --approve-by <operator>
- *   gp mcp
+ * Unified CLI wrapper (`gp` / `gp-cli` / `quantchem`) for @yangdw2024/gp:
+ *   gp-cli doctor [--json] [--strict] [--check-path <p>]
+ *   gp-cli scan <folder> [--dry-run] [--json]
+ *   gp-cli parse <file_path> [--json]
+ *   gp-cli audit <folder> [--json]
+ *   gp-cli heal <log_path> [--strategy auto|...] [--dry-run|--write] [--json]
+ *   gp-cli si <folder> [--dry-run|--write] [--json]
+ *   gp-cli repl [--json]
+ *   gp-cli audit-export [--format json|jsonl|csv] [--limit N] [--no-verify]
+ *   gp-cli approve <gjf_path> --preflight-id <id> --approve-by <operator>
+ *   gp-cli mcp
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -37,6 +43,7 @@ const childEnv = {
   ...process.env,
   PYTHONIOENCODING: "utf-8",
   PYTHONUTF8: "1",
+  GP_CALLER_CWD: process.cwd(),
 };
 
 function runPythonModule(modName, args) {
@@ -72,9 +79,16 @@ switch (subcmd) {
   case "doctor":
     runPythonModule("backend.doctor", rest);
     break;
-  case "audit":
   case "audit-export":
     runPythonModule("backend.audit_log", rest);
+    break;
+  case "scan":
+  case "parse":
+  case "audit":
+  case "heal":
+  case "si":
+  case "repl":
+    runPythonModule("backend.cli_commands", [subcmd, ...rest]);
     break;
   case "approve":
     runPythonScript(path.join("scripts", "approve_gaussian_job.py"), rest);
@@ -86,10 +100,16 @@ switch (subcmd) {
   default:
     console.log(
       [
-        "Usage: gp <command> [options]",
+        "Usage: gp-cli <command> [options]   (aliases: gp, quantchem; use gp-cli/quantchem in PowerShell)",
         "",
         "Commands:",
         "  doctor        Diagnose Gaussian/Multiwfn/VMD/OpenBabel/RDKit, encoding, paths, and security gates",
+        "  scan          Scan a calculation campaign folder (.log/.out/.gjf) with --json / --dry-run",
+        "  parse         Inspect a single .log/.out/.gjf/.xyz file with --json",
+        "  audit         Run peer-reviewer consistency audit on a campaign folder with --json",
+        "  heal          Generate self-healed recovery .gjf (preview by default; pass --write to save)",
+        "  si            Build Supporting Information bundle (preview by default; pass --write to save)",
+        "  repl          Enter stateful campaign REPL (bind/scan/audit/parse/heal/si)",
         "  audit-export  Read-only export of tamper-evident execution audit log (json|jsonl|csv)",
         "  approve       Out-of-band human operator CLI to approve a real calculation",
         "  mcp           Start the Gaussian MCP stdio server",

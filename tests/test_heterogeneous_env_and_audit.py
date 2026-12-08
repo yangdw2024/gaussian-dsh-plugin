@@ -420,9 +420,12 @@ class TestHeterogeneousEnvAndAudit(unittest.TestCase):
     def test_06_reproducible_scientific_workflows(self) -> None:
         """All 3 end-to-end scientific workflow examples run cleanly offline."""
         verify_script = REPO_ROOT / "examples" / "scientific_workflows" / "verify_all.py"
+        wf_out = self._tmp_dir / "wf_artifacts"
+        wf_out.mkdir(parents=True, exist_ok=True)
         res = subprocess.run(
             [sys.executable, str(verify_script)],
             cwd=str(REPO_ROOT),
+            env={**os.environ, "GAUSSIAN_WORKFLOW_OUTPUT_DIR": str(wf_out)},
             capture_output=True,
             text=True,
             encoding="utf-8",

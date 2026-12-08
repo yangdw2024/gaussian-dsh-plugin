@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -21,7 +22,8 @@ from _plot_utils import build_uv_vis_svg_and_png  # noqa: E402
 
 
 def main() -> int:
-    artifacts_dir = CASE_DIR / "artifacts"
+    out_override = os.environ.get("GAUSSIAN_WORKFLOW_OUTPUT_DIR")
+    artifacts_dir = (Path(out_override) / CASE_DIR.name / "artifacts") if out_override else (CASE_DIR / "artifacts")
     artifacts_dir.mkdir(parents=True, exist_ok=True)
 
     gjf_text = (CASE_DIR / "inputs" / "donor_acceptor_td.gjf").read_text(encoding="utf-8")
@@ -53,6 +55,7 @@ def main() -> int:
         artifacts_dir / "uv_vis_spectrum.png",
         title="CAM-B3LYP/6-31G(d) SMD(CHCl3) Broadened UV-Vis Spectrum",
     )
+    rel_viz = {k: f"artifacts/{Path(v).name}" for k, v in viz_paths.items()}
 
     summary = {
         "case": "02_tddft_excited_state_hole_electron",
@@ -65,10 +68,10 @@ def main() -> int:
         "excited_states_count": len(states),
         "scientific_caveats": parsed["scientific_caveats"],
         "multiwfn_scripts": [
-            str(artifacts_dir / "multiwfn_hole_electron.txt"),
-            str(artifacts_dir / "multiwfn_homo_lumo_cubes.txt"),
+            "artifacts/multiwfn_hole_electron.txt",
+            "artifacts/multiwfn_homo_lumo_cubes.txt",
         ],
-        "visualizations": viz_paths,
+        "visualizations": rel_viz,
     }
     (artifacts_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))

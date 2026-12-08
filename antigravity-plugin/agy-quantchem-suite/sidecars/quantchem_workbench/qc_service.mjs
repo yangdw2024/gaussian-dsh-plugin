@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-export const SUITE_VERSION = '0.8.2';
+export const SUITE_VERSION = '0.9.0';
 
 function detectRepoRoot(env = process.env) {
   const candidates = [

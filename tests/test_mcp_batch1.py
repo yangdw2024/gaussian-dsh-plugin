@@ -20,6 +20,34 @@ from backend.config import SERVICE_VERSION, settings
 from backend.mcp_server import mcp
 
 
+async def _call_tool_compat(name: str, arguments: dict):
+    res = await mcp.call_tool(name, arguments)
+    if isinstance(res, tuple):
+        content, structured = res
+    else:
+        if getattr(res, "isError", False):
+            err_parts = [getattr(c, "text", str(c)) for c in (getattr(res, "content", None) or [])]
+            raise RuntimeError(" ".join(err_parts) or "MCP tool returned isError=True")
+        structured = getattr(res, "structuredContent", None)
+        content = getattr(res, "content", None)
+    data = structured.get("result") if isinstance(structured, dict) and "result" in structured else structured
+    if not data and content:
+        import json
+        data = json.loads(content[0].text)
+    return data
+
+
+def _exception_text(exc: BaseException) -> str:
+    parts: list[str] = []
+    cur: BaseException | None = exc
+    seen: set[int] = set()
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        parts.append(f"{type(cur).__name__}: {cur}")
+        cur = getattr(cur, "__cause__", None) or getattr(cur, "__context__", None)
+    return " | ".join(parts)
+
+
 class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
     async def test_tool_discovery(self):
         """Verify that all 4 tools are registered and discoverable."""
@@ -35,11 +63,7 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
 
     async def test_gaussian_status(self):
         """Verify gaussian_status returns complete environment status with segregated roots."""
-        content, structured = await mcp.call_tool("gaussian_status", {})
-        data = structured.get("result") if isinstance(structured, dict) and "result" in structured else structured
-        if not data and content:
-            import json
-            data = json.loads(content[0].text)
+        data = await _call_tool_compat("gaussian_status", {})
 
         self.assertEqual(data["status"], "ok")
         self.assertEqual(data["server_version"], SERVICE_VERSION)
@@ -66,11 +90,7 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
             "atoms": atoms,
             "save_to_file": True,
         }
-        content, structured = await mcp.call_tool("generate_gaussian_input", params)
-        data = structured.get("result") if isinstance(structured, dict) and "result" in structured else structured
-        if not data and content:
-            import json
-            data = json.loads(content[0].text)
+        data = await _call_tool_compat("generate_gaussian_input", params)
 
         self.assertIn("content", data)
         self.assertIn("%mem=", data["content"])
@@ -100,10 +120,11 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
         }
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("generate_gaussian_input", params)
+        err_msg = _exception_text(ctx.exception)
         self.assertTrue(
-            "Security Boundary Violation" in str(ctx.exception)
-            or "PermissionError" in str(ctx.exception)
-            or "outside authorized" in str(ctx.exception)
+            "Security Boundary Violation" in err_msg
+            or "PermissionError" in err_msg
+            or "outside authorized" in err_msg
         )
 
     async def test_generate_gaussian_input_rejects_writing_to_repo_source(self):
@@ -117,7 +138,7 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
         }
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("generate_gaussian_input", params)
-        self.assertTrue("Security Boundary Violation" in str(ctx.exception))
+        self.assertTrue("Security Boundary Violation" in _exception_text(ctx.exception))
 
     async def test_generate_gaussian_input_atom_limit(self):
         """Verify that system exceeding atom safety limit is rejected."""
@@ -129,7 +150,7 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
         }
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("generate_gaussian_input", params)
-        self.assertIn("exceeding authorized", str(ctx.exception))
+        self.assertIn("exceeding authorized", _exception_text(ctx.exception))
 
     async def test_parse_gaussian_output_content(self):
         """Verify parsing synthetic Gaussian output log."""
@@ -150,11 +171,7 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
  Normal termination of Gaussian 16 at Mon Nov 10 12:00:00 2026.
 """
         params = {"content": sample_log}
-        content, structured = await mcp.call_tool("parse_gaussian_output", params)
-        data = structured.get("result") if isinstance(structured, dict) and "result" in structured else structured
-        if not data and content:
-            import json
-            data = json.loads(content[0].text)
+        data = await _call_tool_compat("parse_gaussian_output", params)
 
         self.assertTrue(data["normal_termination"])
         self.assertEqual(data["final_energy"], -1.17547890123)
@@ -170,10 +187,11 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
         params = {"file_path": outside_file}
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("parse_gaussian_output", params)
+        err_msg = _exception_text(ctx.exception)
         self.assertTrue(
-            "Security Boundary Violation" in str(ctx.exception)
-            or "PermissionError" in str(ctx.exception)
-            or "outside authorized" in str(ctx.exception)
+            "Security Boundary Violation" in err_msg
+            or "PermissionError" in err_msg
+            or "outside authorized" in err_msg
         )
 
     async def test_parse_gaussian_output_missing_file(self):
@@ -181,19 +199,16 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
         params = {"file_path": str(settings.work_dir / "ghost_file_12345.log")}
         with self.assertRaises(Exception) as ctx:
             await mcp.call_tool("parse_gaussian_output", params)
+        err_msg = _exception_text(ctx.exception)
         self.assertTrue(
-            "does not exist" in str(ctx.exception)
-            or "FileNotFoundError" in str(ctx.exception)
+            "does not exist" in err_msg
+            or "FileNotFoundError" in err_msg
         )
 
     async def test_diagnose_gaussian_error(self):
         """Verify error diagnosis matching curated computational chemistry rules."""
         params = {"error_text": "Convergence failure -- run terminated in Link 502"}
-        content, structured = await mcp.call_tool("diagnose_gaussian_error", params)
-        data = structured.get("result") if isinstance(structured, dict) and "result" in structured else structured
-        if not data and content:
-            import json
-            data = json.loads(content[0].text)
+        data = await _call_tool_compat("diagnose_gaussian_error", params)
 
         self.assertGreater(data["diagnosis_count"], 0)
         diagnoses = data["diagnoses"]
@@ -211,13 +226,9 @@ class TestMCPBatch1(unittest.IsolatedAsyncioTestCase):
             "error_text": "Out-of-memory / 内存不足",
             "query_knowledge_base": True,
         }
-        content, structured = await mcp.call_tool("diagnose_gaussian_error", params)
+        data = await _call_tool_compat("diagnose_gaussian_error", params)
         elapsed = time.time() - t0
         self.assertLess(elapsed, 1.0, f"Call blocked for {elapsed:.2f}s instead of fast fallback!")
-        data = structured.get("result") if isinstance(structured, dict) and "result" in structured else structured
-        if not data and content:
-            import json
-            data = json.loads(content[0].text)
         self.assertGreater(data["diagnosis_count"], 0)
 
     async def test_diagnose_gaussian_error_empty(self):

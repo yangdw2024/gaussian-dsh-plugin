@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,7 +21,8 @@ from _plot_utils import build_marcus_4point_svg_and_png  # noqa: E402
 
 
 def main() -> int:
-    artifacts_dir = CASE_DIR / "artifacts"
+    out_override = os.environ.get("GAUSSIAN_WORKFLOW_OUTPUT_DIR")
+    artifacts_dir = (Path(out_override) / CASE_DIR.name / "artifacts") if out_override else (CASE_DIR / "artifacts")
     artifacts_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Validate state 1 GJF and dynamically generate & validate remaining 3 state GJFs
@@ -83,6 +85,7 @@ def main() -> int:
         svg_path=artifacts_dir / "marcus_4point_pes.svg",
         png_path=artifacts_dir / "marcus_4point_pes.png",
     )
+    rel_viz = {k: f"artifacts/{Path(v).name}" for k, v in viz_paths.items()}
 
     summary = {
         "case": "03_four_point_reorganization_energy",
@@ -95,7 +98,7 @@ def main() -> int:
         "lambda_h_ev": lambda_h_ev,
         "lambda_h_mev": lambda_h_mev,
         "lambda_h_kcal_mol": lambda_h_kcal,
-        "visualizations": viz_paths,
+        "visualizations": rel_viz,
     }
     (artifacts_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
