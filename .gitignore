@@ -37,3 +37,6 @@ Thumbs.db
 
 # ===== 本机敏感：绝对路径配置覆盖（可选）=====
 .env
+
+# Never commit unpacked proprietary third-party host bundles
+docs/_dsh_unpack/

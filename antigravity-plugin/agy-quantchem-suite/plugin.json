@@ -1,7 +1,7 @@
 {
   "name": "agy-quantchem-suite",
   "displayName": "QuantChem Suite",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Antigravity 2.0 computational chemistry Mission Control & Open-Source Software Hub: molecule-by-stage pipeline matrix, peer-reviewer consistency auditor, self-healing .gjf generator, journal SI packager, 19-tool open-source/pro software aggregator with live PATH sync & persistent custom overrides, and 17 Gaussian MCP tools.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

@@ -210,7 +210,7 @@ class TestPureCliCommands(unittest.TestCase):
         pre_proc = subprocess.run([*cmd, "--json", "scan", str(self.campaign)], cwd=str(self._tmp), capture_output=True, text=True, encoding="utf-8", env=env, timeout=30)
         self.assertEqual(pre_proc.returncode, 0, pre_proc.stderr)
         self.assertTrue(json.loads(pre_proc.stdout)["ok"])
-        self.assertEqual(SERVICE_VERSION, "0.9.1")
+        self.assertEqual(SERVICE_VERSION, "0.9.2")
 
 
 if __name__ == "__main__":

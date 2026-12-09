@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software in your research, please cite it as below."
 type: software
 title: "gaussian-dsh-plugin: Safety-Gated Gaussian 16 and Multiwfn MCP Server and Plugin"
-version: "0.3.0"
-date-released: "2026-12-07"
+version: "0.9.2"
+date-released: "2026-12-08"
 license: "MIT"
 repository-code: "https://github.com/yangdw2024/gaussian-dsh-plugin"
 url: "https://github.com/yangdw2024/gaussian-dsh-plugin"

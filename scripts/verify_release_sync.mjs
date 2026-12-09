@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -55,6 +55,11 @@ assert.ok(readme.includes(`v${version}`), `README.md missing v${version}`);
 
 const changelog = read("CHANGELOG.md");
 assert.ok(changelog.includes(`## [${version}]`), `CHANGELOG.md missing section ## [${version}]`);
+
+
+const cff = read("CITATION.cff");
+assert.match(cff, new RegExp(`version:\\s*"${version.replace(/\./g, "\\.")}"`), `CITATION.cff version must match ${version}`);
+assert.equal(existsSync(resolve(root, "docs/_dsh_unpack")), false, "Forbidden docs/_dsh_unpack directory must not exist");
 
 // Optional Git tag gate (passed via RELEASE_TAG=vX.Y.Z in CI release workflow)
 const releaseTag = process.env.RELEASE_TAG?.trim();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stateless JSON-over-stdio bridge for QuantChem Suite Antigravity Sidecar (v0.9.1).
+"""Stateless JSON-over-stdio bridge for QuantChem Suite Antigravity Sidecar (v0.9.2).
 
 Zero dead code, zero hardcoded machine paths:
 - Live OS PATH refresh (reads Windows User+Machine Registry PATH so newly added env vars sync immediately)

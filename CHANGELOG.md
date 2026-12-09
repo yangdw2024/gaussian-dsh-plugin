@@ -2,6 +2,12 @@
 
 All notable changes to `gaussian-dsh-plugin` are documented in this file.
 
+## [0.9.2] - 2026-12-08
+
+### Fixed
+- **Repository & Archival Hygiene**: Removed accidentally tracked `docs/_dsh_unpack/` directory, added `.gitignore` & `verify_release_sync.mjs` gates, and synchronized `CITATION.cff` to `0.9.2`.
+- **FastAPI Lifespan Migration (`backend/app.py`)**: Replaced deprecated `@app.on_event("startup")` with an `@asynccontextmanager` lifespan handler.
+
 ## [0.9.1] - 2026-12-08
 
 ### Fixed

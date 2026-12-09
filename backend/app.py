@@ -11,6 +11,7 @@ import os
 import platform
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
@@ -45,10 +46,17 @@ from .smiles.rdkit_builder import smiles_to_3d
 from .sobko_client import sobko_client
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    _on_startup()
+    yield
+
+
 app = FastAPI(
     title="Gaussian DSH Plugin Backend",
     description="辅助 Gaussian 计算的本地后端：输入生成、输出解析、任务管理、基组获取、知识库检索。",
     version=SERVICE_VERSION,
+    lifespan=_lifespan,
 )
 
 # 实例 ID（启动时生成，用于 health 端点确认服务身份）
@@ -138,7 +146,6 @@ async def _enforce_managed_bearer_token(request: Request, call_next):
     return await call_next(request)
 
 
-@app.on_event("startup")
 def _on_startup():
     """后端启动时 reconcile：接管存活的 Gaussian 进程，清理已死的遗留任务。
 
