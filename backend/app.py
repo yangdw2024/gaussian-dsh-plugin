@@ -104,14 +104,17 @@ def _header_host_is_loopback(value: str, *, allow_scheme: bool) -> bool:
     raw = value.strip()
     if not raw:
         return False
-    if allow_scheme:
-        parsed = urlparse(raw)
-        if parsed.scheme not in {"http", "https"}:
-            return False
-        host = (parsed.hostname or "").lower()
-    else:
-        parsed = urlparse(f"http://{raw}")
-        host = (parsed.hostname or "").lower()
+    try:
+        if allow_scheme:
+            parsed = urlparse(raw)
+            if parsed.scheme not in {"http", "https"}:
+                return False
+            host = (parsed.hostname or "").lower()
+        else:
+            parsed = urlparse(f"http://{raw}")
+            host = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
     return host in _LOOPBACK_HOSTS
 
 
@@ -132,7 +135,10 @@ def _is_trusted_loopback_request(request: Request) -> bool:
 @app.middleware("http")
 async def _enforce_managed_bearer_token(request: Request, call_next):
     """Require Bearer auth when GAUSSIAN_MANAGED_TOKEN is set; otherwise fail closed outside loopback/local Origin."""
-    path = request.url.path
+    try:
+        path = request.url.path
+    except ValueError:
+        return JSONResponse(status_code=400, content={"detail": "Invalid Host header"})
     if path.startswith("/v1/") and path != "/v1/health":
         token = _active_managed_token()
         if token:

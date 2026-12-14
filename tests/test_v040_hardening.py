@@ -94,7 +94,9 @@ class TestV040Hardening(unittest.TestCase):
         with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as local_client:
             self.assertEqual(local_client.get("/v1/status").status_code, 200)
             self.assertEqual(local_client.get("/v1/status", headers={"Host": "evil.example:8765"}).status_code, 403)
+            self.assertEqual(local_client.get("/v1/status", headers={"Host": "["}).status_code, 400)
             self.assertEqual(local_client.get("/v1/status", headers={"Origin": "https://evil.example"}).status_code, 403)
+            self.assertEqual(local_client.get("/v1/status", headers={"Origin": "http://["}).status_code, 403)
             self.assertEqual(local_client.get("/v1/status", headers={"Origin": "file://"}).status_code, 403)
 
     def test_managed_token_protects_all_v1_endpoints_except_health(self) -> None:
