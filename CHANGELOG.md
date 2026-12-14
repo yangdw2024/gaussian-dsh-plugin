@@ -2,6 +2,11 @@
 
 All notable changes to `gaussian-dsh-plugin` are documented in this file.
 
+## [0.9.3] - 2026-12-14
+
+### Fixed
+- **Malformed `Host`/`Origin` Header Hardening (`backend/app.py`)**: Catch `ValueError` in `_header_host_is_loopback` and handle `request.url.path` validation cleanly so malformed IPv6 brackets (e.g., `Host: [` or `Origin: http://[`) return `400`/`403` across Python 3.12+ without triggering `500` errors.
+
 ## [0.9.2] - 2026-12-08
 
 ### Fixed

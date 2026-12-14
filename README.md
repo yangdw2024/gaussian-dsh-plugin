@@ -1,5 +1,5 @@
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/yangdw2024/gaussian-dsh-plugin)
-# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.9.2)
+# Gaussian DSH Plugin, MCP Server & Antigravity 2.0 Suite (`@yangdw2024/gp` · v0.9.3)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24931962.svg)](https://doi.org/10.5281/zenodo.24931962)
 [![Release](https://img.shields.io/github/v/release/yangdw2024/gaussian-dsh-plugin?style=flat-square&color=2563eb&label=Release)](https://github.com/yangdw2024/gaussian-dsh-plugin/releases) [![CI](https://img.shields.io/github/actions/workflow/status/yangdw2024/gaussian-dsh-plugin/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/yangdw2024/gaussian-dsh-plugin/actions/workflows/ci.yml) [![Website](https://img.shields.io/badge/Website-Live_Portal-2563eb?style=flat-square&logo=githubpages&logoColor=white)](https://yangdw2024.github.io/gaussian-dsh-plugin/) [![License](https://img.shields.io/github/license/yangdw2024/gaussian-dsh-plugin?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows_%7C_macOS_%7C_Linux-475569?style=flat-square)](https://yangdw2024.github.io/gaussian-dsh-plugin/) [![MCP](https://img.shields.io/badge/MCP-Compatible-10b981?style=flat-square)](glama.json)
@@ -12,7 +12,7 @@ AI 计算化学工程助手 —— 一库四端，同时支持 **Antigravity 2.0
 
 ---
 
-## 核心特性 / Highlights (`v0.9.2`)
+## 核心特性 / Highlights (`v0.9.3`)
 
 - **纯 CLI 零税率表面（`gp-cli` / `quantchem` / `gp`）**：无需加载 17 个 MCP Tool Schema，终端 Agent 可直接调用 `gp-cli scan|parse|audit|heal|si --json`（支持 `--dry-run` 预览与轻量课题 `repl`）；PowerShell 下推荐使用 `gp-cli` 或 `quantchem`（避开 PowerShell 内置 `gp` -> `Get-ItemProperty` 别名）。
 
