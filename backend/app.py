@@ -135,10 +135,7 @@ def _is_trusted_loopback_request(request: Request) -> bool:
 @app.middleware("http")
 async def _enforce_managed_bearer_token(request: Request, call_next):
     """Require Bearer auth when GAUSSIAN_MANAGED_TOKEN is set; otherwise fail closed outside loopback/local Origin."""
-    try:
-        path = request.url.path
-    except ValueError:
-        return JSONResponse(status_code=400, content={"detail": "Invalid Host header"})
+    path = request.scope.get("path") or ""
     if path.startswith("/v1/") and path != "/v1/health":
         token = _active_managed_token()
         if token:
@@ -149,6 +146,10 @@ async def _enforce_managed_bearer_token(request: Request, call_next):
                 status_code=403,
                 content={"detail": "外部模式未配置 GAUSSIAN_MANAGED_TOKEN，非回环或跨源请求已被拒绝。"},
             )
+    try:
+        _ = request.url.path
+    except ValueError:
+        return JSONResponse(status_code=400, content={"detail": "Invalid Host header"})
     return await call_next(request)
 
 
